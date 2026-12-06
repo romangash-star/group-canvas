@@ -205,7 +205,7 @@
       b.title = S.groups[i].name;
       if (badge.textContent !== String(c)) {
         badge.textContent = c;
-        if (lastCounts[n] != null && c > lastCounts[n]) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
+        if (!firstLoad && lastCounts[n] != null && c > lastCounts[n]) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
       }
       lastCounts[n] = c;
     });
