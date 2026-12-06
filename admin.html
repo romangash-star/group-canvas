@@ -7,11 +7,16 @@
 <title>קנבס קבוצתי – ניהול</title>
 <link rel="stylesheet" href="style.css">
 <style>
-  header { background: var(--navy); color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  header { background: var(--brand-bg); color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; border-bottom: 3px solid var(--gold); }
+  header .logo { height: 40px; }
   header h1 { margin: 0; font-size: 22px; }
+  header h1 small { display: block; font-size: 13px; color: var(--gold); font-weight: 700; }
   nav { display: flex; gap: 4px; flex-wrap: wrap; }
-  nav button { background: transparent; border: 0; color: #cfdbea; padding: 8px 12px; border-radius: 6px; font-weight: 700; font-size: 16px; }
-  nav button.on { background: #fff; color: var(--navy); }
+  nav button { background: transparent; border: 0; color: rgba(255,255,255,.8); padding: 8px 12px; border-radius: 6px; font-weight: 700; font-size: 16px; }
+  nav button.on { background: var(--gold); color: var(--deep); }
+  .hello { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: 10px; padding: 18px 22px; margin-bottom: 18px; }
+  .hello h2 { margin: 0 0 6px; font-size: 26px; color: var(--deep); }
+  .hello p { margin: 0; color: var(--muted); line-height: 1.6; }
   header .right { margin-inline-start: auto; display: flex; gap: 8px; align-items: center; font-size: 14px; }
   header a { color: #fff; }
   main { max-width: 1180px; margin: 0 auto; padding: 22px; }
@@ -56,6 +61,25 @@
   .ok { color: var(--ok); font-weight: 700; }
   .pill { font-size: 13px; padding: 4px 10px; border-radius: 4px; background: #eef1f4; white-space: nowrap; }
   #login { max-width: 420px; margin: 60px auto; }
+  /* מדריך כניסה ראשונה */
+  #tour { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+  #tour .shade { position: absolute; inset: 0; background: rgba(3,40,42,.45); pointer-events: auto; }
+  #tour .tcard { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); width: min(560px, calc(100% - 28px)); background: #fff; border-radius: 12px; border-top: 5px solid var(--gold); box-shadow: 0 24px 60px rgba(0,0,0,.35); padding: 22px 24px 18px; pointer-events: auto; animation: tin .25s ease-out; }
+  @keyframes tin { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  #tour .step { font-size: 13px; font-weight: 800; color: var(--gold); letter-spacing: .04em; }
+  #tour h3 { margin: 4px 0 8px; font-size: 23px; color: var(--deep); }
+  #tour p { margin: 0 0 6px; line-height: 1.6; color: var(--ink); }
+  #tour ul { margin: 6px 0 0; padding-inline-start: 20px; line-height: 1.7; }
+  #tour .tnav { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+  #tour .dots { display: flex; gap: 5px; margin-inline-end: auto; }
+  #tour .dots i { width: 8px; height: 8px; border-radius: 4px; background: #d6dde3; transition: width .2s; }
+  #tour .dots i.on { width: 22px; background: var(--gold); }
+  #tour .skip { background: none; border: 0; color: var(--muted); text-decoration: underline; }
+  .tour-hi { position: relative; z-index: 71; box-shadow: 0 0 0 3px var(--gold), 0 0 0 8px rgba(205,181,90,.35) !important; border-radius: 6px; animation: hip 1.4s ease-in-out infinite; }
+  @keyframes hip { 50% { box-shadow: 0 0 0 3px var(--gold), 0 0 0 14px rgba(205,181,90,.12); } }
+  header.tour-up { position: relative; z-index: 71; }
+  .helpbtn { background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 6px; padding: 5px 11px; font-weight: 700; }
+  .helpbtn:hover { border-color: var(--gold); color: var(--gold); }
   @media print {
     header, .noprint, .bar { display: none !important; }
     main { padding: 0; max-width: none; }
@@ -66,7 +90,8 @@
 </head>
 <body>
 <header>
-  <h1>ניהול הקנבס</h1>
+  <img class="logo" src="assets/logo-haiaatech.png" alt="haiaatech">
+  <h1><small>קנבס קבוצתי</small>ניהול</h1>
   <nav id="nav" hidden>
     <button data-s="ideas" class="on">רעיונות</button>
     <button data-s="summary">סיכום</button>
@@ -74,10 +99,15 @@
     <button data-s="settings">הגדרות</button>
     <button data-s="backup">גיבוי</button>
   </nav>
-  <div class="right"><span id="live"></span><a href="board.html" id="boardLink" target="_blank">למסך ההקרנה ↗</a></div>
+  <div class="right"><button class="helpbtn" id="tourBtn" hidden>? מדריך</button><span id="live"></span><a href="board.html" id="boardLink" target="_blank">למסך ההקרנה ↗</a></div>
 </header>
 
 <main>
+  <div class="hello" id="hello">
+    <h2>שלום וופא 👋</h2>
+    <p>מכאן מנהלים את הקנבס של המפגש: רואים ועורכים את כל הרעיונות, מכניסים את השאלה של כל קבוצה, מדפיסים QR לשולחנות, מורידים סיכום ושומרים גיבוי.
+    כל רעיון נשמר אוטומטית גם ב-Google Sheet.</p>
+  </div>
   <div class="card" id="login" hidden></div>
 
   <!-- רעיונות -->
@@ -127,7 +157,9 @@
     <div class="card">
       <div class="grid2">
         <div><label>כותרת הקנבס</label><input type="text" id="stTitle"></div>
-        <div><label>שם המפגש (לגיבוי ולסיכום)</label><input type="text" id="stSession" placeholder="למשל: מפגש שותפויות, 8.12.2026"></div>
+        <div><label>שם המפגש (לגיבוי ולסיכום)</label><input type="text" id="stSession" placeholder="למשל: מפגש שותפויות, 7.12.2026"></div>
+        <div><label>שורה עליונה בזהב (בראש המסך)</label><input type="text" id="stKicker" dir="ltr"></div>
+        <div><label>כותרת האירוע (בראש המסך)</label><input type="text" id="stEvent" dir="ltr"></div>
       </div>
       <label class="check"><input type="checkbox" id="stLocked"> לסגור את ההוספה (המשתתפים יראו "ההוספה סגורה כרגע")</label>
       <label class="check"><input type="checkbox" id="stNames"> להציג שם וארגון על הפתקים במסך</label>
@@ -211,8 +243,9 @@
     $('#go').onclick = go; $('#k').onkeydown = function (e) { if (e.key === 'Enter') go(); }; $('#k').focus();
   }
   function enter() {
-    $('#login').hidden = true; $('#nav').hidden = false;
+    $('#login').hidden = true; $('#nav').hidden = false; $('#tourBtn').hidden = false;
     show(location.hash.slice(1) || 'ideas');
+    if (!localStorage.getItem('gc_tour_done')) setTimeout(function () { tour(0); }, 400);
     if (sheetUrl) $('#sheetLink').href = sheetUrl; else $('#sheetLink').hidden = true;
     fillSettings();
     setInterval(refresh, 5000);
@@ -390,6 +423,7 @@
   /* ---------- הגדרות ---------- */
   function fillSettings() {
     $('#stTitle').value = S.title; $('#stSession').value = S.session || '';
+    $('#stKicker').value = S.eventKicker || ''; $('#stEvent').value = S.eventTitle || '';
     $('#stLocked').checked = !!S.locked; $('#stNames').checked = S.showNames !== false;
     $('#stHmw').value = S.hmwLabel;
     $('#stN').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<option' + (n === S.groups.length ? ' selected' : '') + '>' + n + '</option>'; }).join('');
@@ -430,6 +464,7 @@
     });
     var ns = {
       title: $('#stTitle').value.trim() || GC.DEFAULTS.title, session: $('#stSession').value.trim(),
+      eventKicker: $('#stKicker').value.trim(), eventTitle: $('#stEvent').value.trim(),
       locked: $('#stLocked').checked, showNames: $('#stNames').checked,
       hmwLabel: $('#stHmw').value.trim(), groups: gs, circles: circles,
       boxes: [$('#stBox0').value.trim(), $('#stBox1').value.trim()]
@@ -473,6 +508,52 @@
       $('#resetMsg').innerHTML = r.ok ? '<span class="ok">הלוח נוקה ✓</span>' + (r.backup ? ' <a target="_blank" href="' + GC.esc(r.backup) + '">העותק שנשמר</a>' : '') : '';
     });
   };
+
+  /* ---------- מדריך לכניסה הראשונה ---------- */
+  var BOARD = function () { return '<a href="board.html' + L + '" target="_blank">מסך ההקרנה</a>'; };
+  var TOUR = [
+    { s: null, t: 'שלום וופא, ברוכה הבאה!', h: '<p>זו מערכת הניהול של הקנבס הקבוצתי. בכמה צעדים קצרים נעבור על מה שצריך לפני המפגש ובמהלכו.</p><p>אפשר לפתוח את המדריך שוב בכל רגע מהכפתור "? מדריך" למעלה.</p>' },
+    { s: 'settings', t: 'לפני המפגש: השאלות של הקבוצות', h: '<p>בלשונית <b>הגדרות</b> כותבים לכל קבוצה (1–5) את השאלה שלה, ולוחצים <b>שמירת ההגדרות</b>. השאלה מופיעה במסך ההקרנה ובטופס בנייד.</p><p>כאן גם אפשר לשנות את שמות המעגלים והתיבות, ולסגור זמנית את ההוספה.</p>' },
+    { s: 'qr', t: 'QR לכל שולחן', h: '<p>בלשונית <b>QR וקישורים</b> יש כרטיס לכל קבוצה. מדפיסים ומניחים על כל שולחן את ה-QR שלו.</p><p>המשתתפים סורקים, ממלאים שם ומאיפה הם מגיעים, כותבים לפחות 7 רעיונות ושולחים את כולם ביחד.</p>' },
+    { s: null, t: 'במפגש: מסך ההקרנה', h: '<p>פותחים את ' + BOARD() + ' במחשב שמחובר למקרן ולוחצים ⛶ למסך מלא.</p><ul><li>רעיונות חדשים עפים לצד שמאל, ולכל משתתף צבע משלו</li><li>גוררים כל פתק למעגל או לתיבה המתאימים</li><li>לחיצה על פתק מגדילה אותו, ומשם אפשר לערוך, להעביר קבוצה או למחוק</li><li>מעבר בין קבוצות: הכפתורים למעלה, החצים במקלדת או המקשים 1–5</li><li>עכבר על ה-QR בפינה מגדיל אותו לסריקה</li></ul><p>בפעם הראשונה המסך יבקש את סיסמת המנהל.</p>' },
+    { s: 'ideas', t: 'כל הרעיונות במקום אחד', h: '<p>בלשונית <b>רעיונות</b> רואים את כל מה שנשלח, מכל הקבוצות. לחיצה על טקסט, שם או ארגון מאפשרת לתקן אותו. אפשר להעביר רעיון לקבוצה אחרת, למחוק ולשחזר.</p>' },
+    { s: 'summary', t: 'סיכום בסוף המפגש', h: '<p>בלשונית <b>סיכום</b> הרעיונות מסודרים לפי קבוצה ולפי המקום שלהם על הקנבס.</p><p>אפשר להוריד ל-Word או ל-Excel, להדפיס, או להעתיק פרומפט מוכן ולהדביק אותו ב-Copilot או ב-Gemini לסיכום חכם.</p>' },
+    { s: 'backup', t: 'הכול נשמר', h: '<p>כל רעיון נשמר מיד ב-Google Sheet בשם "קנבס קבוצתי". בלשונית <b>גיבוי</b> אפשר לפתוח אותו, ליצור עותק ב-Drive ולהוריד קובץ גיבוי למחשב.</p><p><b>סגירת הסבב</b> מעבירה את הכול לארכיון ומנקה את הלוח למפגש הבא.</p>' },
+    { s: null, t: 'זהו, אפשר להתחיל', h: '<p>הצעד הראשון: להיכנס ל<b>הגדרות</b> ולכתוב את השאלות של הקבוצות. בהצלחה במפגש!</p>' }
+  ];
+  function tour(i) {
+    i = i || 0;
+    var old = $('#tour'); if (old) old.remove();
+    document.querySelectorAll('.tour-hi').forEach(function (e) { e.classList.remove('tour-hi'); });
+    $('header').classList.remove('tour-up');
+    if (i >= TOUR.length) { localStorage.setItem('gc_tour_done', '1'); return; }
+    var st = TOUR[i];
+    if (st.s) {
+      show(st.s);
+      var nb = document.querySelector('nav button[data-s="' + st.s + '"]');
+      if (nb) { nb.classList.add('tour-hi'); $('header').classList.add('tour-up'); }
+    }
+    var el = document.createElement('div'); el.id = 'tour';
+    el.innerHTML = '<div class="shade"></div><div class="tcard" role="dialog" aria-label="מדריך">' +
+      '<div class="step">שלב ' + (i + 1) + ' מתוך ' + TOUR.length + '</div><h3>' + st.t + '</h3>' + st.h +
+      '<div class="tnav"><div class="dots">' + TOUR.map(function (x, k) { return '<i class="' + (k === i ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+      (i < TOUR.length - 1 ? '<button class="skip" data-t="end">דילוג</button>' : '') +
+      (i ? '<button class="btn" data-t="back">הקודם</button>' : '') +
+      '<button class="btn primary" data-t="next">' + (i === TOUR.length - 1 ? 'סיום' : 'הבא') + '</button></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      var a = e.target.getAttribute('data-t');
+      if (a === 'next') tour(i + 1);
+      if (a === 'back') tour(i - 1);
+      if (a === 'end') tour(TOUR.length);
+    });
+    el.querySelector('[data-t="next"]').focus();
+  }
+  $('#tourBtn').onclick = function () { tour(0); };
+  addEventListener('keydown', function (e) {
+    if (!$('#tour')) return;
+    if (e.key === 'Escape') tour(TOUR.length);
+  });
 
   /* ---------- התחלה ---------- */
   refresh(true).then(function () {

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>קנבס קבוצתי – מסך הקרנה</title>
 <link rel="stylesheet" href="style.css">
 <style>
@@ -11,17 +12,20 @@
   #stage { position: absolute; width: 1600px; height: 900px; background: #fff; transform-origin: 0 0; box-shadow: 0 4px 30px rgba(0,0,0,.12); overflow: hidden; --fs: 18px; }
 
   /* כותרת */
-  #head { position: absolute; top: 0; left: 0; right: 0; height: 88px; display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 3px solid var(--navy); }
-  #title { flex: 1; min-width: 0; font-size: 28px; font-weight: 800; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #head { position: absolute; top: 0; left: 0; right: 0; height: 88px; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-bottom: 3px solid var(--navy); }
+  #logos { display: flex; align-items: center; gap: 12px; padding-left: 16px; border-left: 1px solid var(--line); flex: none; }
+  #logos img { height: 44px; width: auto; display: block; }
+  #logos img.haiaa { height: 34px; }
+  #title { flex: 1; min-width: 0; font-size: 23px; line-height: 1.12; font-weight: 800; color: var(--navy); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   #groupnav { display: flex; align-items: center; gap: 4px; background: #eef2f7; border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
-  #groupnav .arr { width: 38px; height: 50px; border: 0; background: transparent; border-radius: 7px; font-size: 30px; line-height: 1; color: var(--navy); font-weight: 700; }
+  #groupnav .arr { width: 32px; height: 50px; border: 0; background: transparent; border-radius: 7px; font-size: 30px; line-height: 1; color: var(--navy); font-weight: 700; }
   #groupnav .arr:hover { background: #fff; }
   #groupnav .arr:disabled { opacity: .25; cursor: default; background: transparent; }
-  #tabs { display: flex; gap: 4px; }
-  #tabs button { border: 0; background: transparent; border-radius: 7px; height: 50px; padding: 0 14px; font-size: 20px; font-weight: 800; color: #50607a; display: flex; align-items: center; gap: 8px; white-space: nowrap; transition: background .15s, color .15s; }
+  #tabs { display: flex; gap: 2px; }
+  #tabs button { border: 0; background: transparent; border-radius: 7px; height: 50px; padding: 0 9px; font-size: 17px; font-weight: 800; color: #50607a; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: background .15s, color .15s; }
   #tabs button:hover { background: #fff; color: var(--navy); }
   #tabs button.on { background: var(--navy); color: #fff; box-shadow: 0 2px 8px rgba(27,53,87,.35); }
-  #tabs button .n { min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: #dce4ef; color: var(--navy); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  #tabs button .n { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #dce4ef; color: var(--navy); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
   #tabs button.on .n { background: rgba(255,255,255,.22); color: #fff; }
   #tabs button .n.bump { animation: bump .6s ease-out; }
   @keyframes bump { 40% { transform: scale(1.45); background: #ffd84d; color: var(--navy); } }
@@ -33,7 +37,7 @@
   #qrmini { display: flex; align-items: center; gap: 10px; cursor: zoom-in; padding: 4px 8px 4px 4px; border-radius: 8px; background: #f3f6fa; border: 1px solid var(--line); }
   #qrmini > .q { width: 76px; height: 76px; background: #fff; border-radius: 4px; }
   #qrmini .q svg { width: 100%; height: 100%; display: block; }
-  #qrmini > .lbl { font-size: 16px; line-height: 1.2; font-weight: 800; color: var(--navy); width: 84px; }
+  #qrmini > .lbl { font-size: 14px; line-height: 1.2; font-weight: 800; color: var(--navy); width: 62px; }
   #qrpop { display: none; position: absolute; top: 94px; left: 20px; z-index: 30; background: #fff; border-radius: 14px; padding: 22px 26px 18px; box-shadow: 0 24px 70px rgba(10,25,45,.38); border: 1px solid var(--line); text-align: center; cursor: default; }
   #qrmini:hover #qrpop { display: block; animation: qrin .18s ease-out; }
   #qrpop .q { width: 640px; height: 640px; }
@@ -99,6 +103,7 @@
 <div id="wrap">
   <div id="stage">
     <div id="head">
+      <div id="logos"><img src="assets/logos-partners-dark.png" alt="קרן אדמונד דה רוטשילד · Boustan · Maddad"><img class="haiaa" src="assets/logo-haiaatech-dark.png" alt="haiaatech"></div>
       <div id="title"></div>
       <div id="groupnav"><button class="arr" id="gPrev" title="הקבוצה הקודמת (חץ ימינה)">›</button><div id="tabs"></div><button class="arr" id="gNext" title="הקבוצה הבאה (חץ שמאלה)">‹</button></div>
       <div id="tools">

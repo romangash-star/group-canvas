@@ -8,6 +8,8 @@
 
   var DEFAULTS = {
     title: 'קנבס מעגלי שותפות ורעיונאות',
+    eventKicker: 'IF WE WERE STARTING TODAY',
+    eventTitle: 'Arab Talent. Tech. What Comes Next?',
     hmwLabel: 'שאלת HMW (כיצד נוכל...)',
     session: '',
     locked: false,
@@ -32,6 +34,7 @@
   var W = 1600, H = 900;
   var NOTE_W = 172;
   var GEO = {
+    top: 100,
     inbox: { x: 20, y: 100, w: 262, h: 780 },
     venn: { x: 300, y: 100, w: 864, h: 780 },
     circles: [

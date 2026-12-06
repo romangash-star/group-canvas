@@ -1,6 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&family=Outfit:wght@300;400&display=swap');
 :root {
-  --navy: #1b3557; --blue: #2c5d92; --teal: #127083; --rust: #b9592f;
+  /* פלטת ההזמנה: טורקיז עמוק, זהב, לבן */
+  --deep: #053f40; --navy: #064d63; --blue: #0a6a86; --sea: #045e80; --teal: #0a6a86; --rust: #b9592f;
+  --gold: #cdb55a; --gold-2: #e3cf7d; --mist: #9fd4dc;
+  --brand-bg: linear-gradient(160deg, #05403f 0%, #064d63 45%, #045e80 100%);
   --ink: #23303d; --muted: #66727f; --line: #d8dee6; --bg: #f5f7fa; --card: #fff;
   --ok: #2e7d4f; --bad: #b3261e;
 }
@@ -13,6 +16,11 @@ button { cursor: pointer; }
 .btn:hover { border-color: var(--blue); }
 .btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
 .btn.primary:hover { background: var(--blue); }
+.btn.gold { background: var(--gold); border-color: var(--gold); color: var(--deep); }
+.btn.gold:hover { background: var(--gold-2); }
+.brandbar { background: var(--brand-bg); color: #fff; }
+.kicker { font-family: 'Outfit', 'Assistant', sans-serif; color: var(--gold); letter-spacing: .06em; font-weight: 400; }
+.evtitle { font-family: 'Outfit', 'Assistant', sans-serif; font-weight: 300; color: #fff; }
 .btn.danger { color: var(--bad); border-color: #e9b9b5; }
 .btn.small { padding: 4px 10px; font-size: 14px; }
 .btn:disabled { opacity: .5; cursor: default; }

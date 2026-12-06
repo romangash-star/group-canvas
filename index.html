@@ -7,8 +7,16 @@
 <title>קנבס קבוצתי</title>
 <link rel="stylesheet" href="style.css">
 <style>
-  main { max-width: 760px; margin: 60px auto; padding: 0 20px; }
-  h1 { color: var(--navy); font-size: 36px; margin: 0 0 6px; }
+  body { background: var(--brand-bg); min-height: 100vh; color: #fff; }
+  main { max-width: 820px; margin: 0 auto; padding: 36px 20px 60px; }
+  .logos { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 44px; }
+  .logos img { height: 78px; }
+  .logos img.haiaa { height: 62px; }
+  .kicker { font-size: 16px; letter-spacing: .16em; }
+  .evtitle { font-size: 44px; line-height: 1.15; margin: 6px 0 26px; }
+  h1 { color: #fff; font-size: 30px; margin: 0 0 6px; }
+  main > p { color: rgba(255,255,255,.78); }
+  .links a { color: var(--ink); }
   .links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px; }
   .links a { display: block; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 20px; text-decoration: none; color: var(--ink); }
   .links a:hover { border-color: var(--blue); }
@@ -18,8 +26,10 @@
 </head>
 <body>
 <main>
+  <div class="logos"><img src="assets/logos-partners.png" alt="קרן אדמונד דה רוטשילד · Boustan · Maddad"><img class="haiaa" src="assets/logo-haiaatech.png" alt="haiaatech"></div>
+  <div dir="ltr"><div class="kicker">IF WE WERE STARTING TODAY</div><div class="evtitle">Arab Talent. Tech. What Comes Next?</div></div>
   <h1>קנבס קבוצתי</h1>
-  <p class="muted">משתתפים סורקים QR של הקבוצה, כותבים רעיון בנייד, והוא מופיע כפתק במסך ההקרנה. המנחה גורר כל פתק למקום שלו על הקנבס.</p>
+  <p>משתתפים סורקים QR של הקבוצה, כותבים רעיון בנייד, והוא מופיע כפתק במסך ההקרנה. המנחה גורר כל פתק למקום שלו על הקנבס.</p>
   <div class="links">
     <a id="lBoard" href="board.html?g=1"><b>מסך ההקרנה</b>הקנבס עם הפתקים, לכל קבוצה בנפרד</a>
     <a id="lAdmin" href="admin.html"><b>ניהול</b>עריכה, הגדרות, QR, סיכום וגיבוי</a>
