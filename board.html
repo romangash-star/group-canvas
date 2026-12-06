@@ -12,14 +12,23 @@
 
   /* כותרת */
   #head { position: absolute; top: 0; left: 0; right: 0; height: 88px; display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 3px solid var(--navy); }
-  #title { font-size: 34px; font-weight: 800; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #gname { font-size: 22px; font-weight: 700; color: var(--blue); white-space: nowrap; }
-  #tabs { display: flex; gap: 6px; margin-inline-start: auto; }
-  #tabs button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 6px 12px; font-size: 17px; font-weight: 700; color: var(--muted); }
-  #tabs button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
-  #tabs button small { font-weight: 600; opacity: .75; margin-inline-start: 4px; }
+  #title { flex: 1; min-width: 0; font-size: 28px; font-weight: 800; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #groupnav { display: flex; align-items: center; gap: 4px; background: #eef2f7; border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
+  #groupnav .arr { width: 38px; height: 50px; border: 0; background: transparent; border-radius: 7px; font-size: 30px; line-height: 1; color: var(--navy); font-weight: 700; }
+  #groupnav .arr:hover { background: #fff; }
+  #groupnav .arr:disabled { opacity: .25; cursor: default; background: transparent; }
+  #tabs { display: flex; gap: 4px; }
+  #tabs button { border: 0; background: transparent; border-radius: 7px; height: 50px; padding: 0 14px; font-size: 20px; font-weight: 800; color: #50607a; display: flex; align-items: center; gap: 8px; white-space: nowrap; transition: background .15s, color .15s; }
+  #tabs button:hover { background: #fff; color: var(--navy); }
+  #tabs button.on { background: var(--navy); color: #fff; box-shadow: 0 2px 8px rgba(27,53,87,.35); }
+  #tabs button .n { min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: #dce4ef; color: var(--navy); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  #tabs button.on .n { background: rgba(255,255,255,.22); color: #fff; }
+  #tabs button .n.bump { animation: bump .6s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.45); background: #ffd84d; color: var(--navy); } }
+  .switching #layer, .switching #inboxList, .switching #hmw .q { animation: swap .35s ease-out; }
+  @keyframes swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   #tools { display: flex; gap: 6px; }
-  #tools button { border: 1px solid var(--line); background: #fff; border-radius: 6px; width: 40px; height: 40px; font-size: 18px; color: var(--navy); }
+  #tools button { border: 1px solid var(--line); background: #fff; border-radius: 6px; width: 38px; height: 38px; font-size: 18px; color: var(--navy); }
   #tools button:hover { border-color: var(--blue); }
   #qrmini { display: flex; align-items: center; gap: 10px; cursor: zoom-in; padding: 4px 8px 4px 4px; border-radius: 8px; background: #f3f6fa; border: 1px solid var(--line); }
   #qrmini > .q { width: 76px; height: 76px; background: #fff; border-radius: 4px; }
@@ -91,8 +100,7 @@
   <div id="stage">
     <div id="head">
       <div id="title"></div>
-      <div id="gname"></div>
-      <div id="tabs"></div>
+      <div id="groupnav"><button class="arr" id="gPrev" title="הקבוצה הקודמת (חץ ימינה)">›</button><div id="tabs"></div><button class="arr" id="gNext" title="הקבוצה הבאה (חץ שמאלה)">‹</button></div>
       <div id="tools">
         <button id="bQr" title="QR גדול לכל הקבוצות">▦</button>
         <button id="bMinus" title="הקטנת טקסט">א-</button>
@@ -158,8 +166,7 @@
     document.title = S.title + ' – ' + (S.groups[G - 1] || {}).name;
     $('#title').textContent = S.title;
     var grp = S.groups[G - 1] || S.groups[0];
-    $('#gname').textContent = '· ' + grp.name;
-    $('#hmwLabel').textContent = S.hmwLabel;
+    $('#hmwLabel').textContent = grp.name + ' · ' + S.hmwLabel;
     $('#hmwQ').textContent = grp.question;
     $('#box0 h3').textContent = S.boxes[0];
     $('#box1 h3').textContent = S.boxes[1];
@@ -182,14 +189,31 @@
     $('#qrpop b').textContent = grp.name;
   }
 
+  var lastCounts = {};
   function drawTabs() {
     var counts = {};
-    ideas.forEach(function (o) { counts[o.group] = (counts[o.group] || 0) + 1; });
-    $('#tabs').innerHTML = S.groups.map(function (g, i) {
-      var n = i + 1;
-      return '<button data-g="' + n + '" class="' + (n === G ? 'on' : '') + '">' + n + '<small>(' + (counts[n] || 0) + ')</small></button>';
-    }).join('');
+    ideas.forEach(function (o) { if (o.status !== 'deleted') counts[o.group] = (counts[o.group] || 0) + 1; });
+    var tabs = $('#tabs');
+    if (tabs.children.length !== S.groups.length) {
+      tabs.innerHTML = S.groups.map(function (g, i) {
+        return '<button data-g="' + (i + 1) + '" title="' + GC.esc(g.name) + '">קבוצה ' + (i + 1) + ' <span class="n"></span></button>';
+      }).join('');
+    }
+    Array.prototype.forEach.call(tabs.children, function (b, i) {
+      var n = i + 1, c = counts[n] || 0, badge = b.querySelector('.n');
+      b.classList.toggle('on', n === G);
+      b.title = S.groups[i].name;
+      if (badge.textContent !== String(c)) {
+        badge.textContent = c;
+        if (lastCounts[n] != null && c > lastCounts[n]) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
+      }
+      lastCounts[n] = c;
+    });
+    $('#gPrev').disabled = G <= 1;
+    $('#gNext').disabled = G >= S.groups.length;
   }
+  $('#gPrev').onclick = function () { switchGroup(G - 1); };
+  $('#gNext').onclick = function () { switchGroup(G + 1); };
   $('#tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (b) switchGroup(Number(b.dataset.g));
   });
@@ -198,6 +222,8 @@
     G = n;
     history.replaceState(null, '', '?g=' + n + (GC.Q.has('local') ? '&local' : ''));
     Object.keys(els).forEach(function (id) { els[id].remove(); }); els = {};
+    firstLoad = true;
+    stage.classList.remove('switching'); void stage.offsetWidth; stage.classList.add('switching');
     drawStatic(); render();
   }
 
@@ -427,6 +453,8 @@
   addEventListener('keydown', function (e) {
     if (document.querySelector('.modal-bg') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (e.key >= '1' && e.key <= '9') switchGroup(Number(e.key));
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown') switchGroup(G + 1);
+    if (e.key === 'ArrowRight' || e.key === 'PageUp') switchGroup(G - 1);
     if (e.key === 'q' || e.key === '/') showQr(false);
     if (e.key === 'Escape') $('#big').classList.remove('on');
   });
