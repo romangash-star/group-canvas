@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>קנבס קבוצתי – מסך הקרנה</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  html, body { height: 100%; overflow: hidden; background: #e9edf2; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #stage { position: absolute; width: 1600px; height: 900px; background: #fff; transform-origin: 0 0; box-shadow: 0 4px 30px rgba(0,0,0,.12); overflow: hidden; --fs: 18px; }
+
+  /* כותרת */
+  #head { position: absolute; top: 0; left: 0; right: 0; height: 88px; display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 3px solid var(--navy); }
+  #title { font-size: 34px; font-weight: 800; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #gname { font-size: 22px; font-weight: 700; color: var(--blue); white-space: nowrap; }
+  #tabs { display: flex; gap: 6px; margin-inline-start: auto; }
+  #tabs button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 6px 12px; font-size: 17px; font-weight: 700; color: var(--muted); }
+  #tabs button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  #tabs button small { font-weight: 600; opacity: .75; margin-inline-start: 4px; }
+  #tools { display: flex; gap: 6px; }
+  #tools button { border: 1px solid var(--line); background: #fff; border-radius: 6px; width: 40px; height: 40px; font-size: 18px; color: var(--navy); }
+  #tools button:hover { border-color: var(--blue); }
+  #qrmini { display: flex; align-items: center; gap: 10px; cursor: zoom-in; padding: 4px 8px 4px 4px; border-radius: 8px; background: #f3f6fa; border: 1px solid var(--line); }
+  #qrmini > .q { width: 76px; height: 76px; background: #fff; border-radius: 4px; }
+  #qrmini .q svg { width: 100%; height: 100%; display: block; }
+  #qrmini > .lbl { font-size: 16px; line-height: 1.2; font-weight: 800; color: var(--navy); width: 84px; }
+  #qrpop { display: none; position: absolute; top: 94px; left: 20px; z-index: 30; background: #fff; border-radius: 14px; padding: 22px 26px 18px; box-shadow: 0 24px 70px rgba(10,25,45,.38); border: 1px solid var(--line); text-align: center; cursor: default; }
+  #qrmini:hover #qrpop { display: block; animation: qrin .18s ease-out; }
+  #qrpop .q { width: 640px; height: 640px; }
+  #qrpop b { display: block; font-size: 30px; color: var(--navy); margin-top: 6px; }
+  #qrpop span { font-size: 18px; color: var(--muted); }
+  @keyframes qrin { from { opacity: 0; transform: scale(.92); transform-origin: top left; } to { opacity: 1; transform: none; } }
+
+  /* אזור הפתקים החדשים */
+  #inbox { position: absolute; left: 20px; top: 100px; width: 262px; height: 780px; background: #f3f5f8; border: 2px dashed #b8c4d3; border-radius: 10px; display: flex; flex-direction: column; }
+  #inbox h2 { margin: 0; padding: 10px 14px 6px; font-size: 20px; color: var(--navy); display: flex; justify-content: space-between; align-items: baseline; }
+  #inbox h2 span { font-size: 16px; color: var(--muted); }
+  #inboxList { flex: 1; overflow-y: auto; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; }
+  #inbox .empty { color: var(--muted); text-align: center; margin-top: 40px; font-size: 17px; line-height: 1.5; }
+  #inbox.over { background: #e6eefa; border-color: var(--blue); }
+
+  /* ון */
+  #venn { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; pointer-events: none; }
+  .clab { font-size: 25px; font-weight: 800; }
+  .csub { font-size: 17px; fill: #55606c; }
+
+  /* פאנל ימני */
+  .panel { position: absolute; border-radius: 10px; }
+  .panel h3 { margin: 0 0 8px; font-size: 19px; color: var(--blue); border-bottom: 2px solid #c9d3df; padding-bottom: 5px; }
+  #hmw { left: 1182px; top: 100px; width: 398px; height: 236px; }
+  #hmw .q { background: #eaf4fc; border: 1px solid #8fb7de; border-right: 6px solid var(--navy); border-radius: 8px; padding: 12px 16px; font-size: 21px; font-weight: 700; line-height: 1.4; color: var(--navy); max-height: 186px; overflow: hidden; }
+  .box { border: 2px dashed #b8c4d3; padding: 10px 14px; }
+  #box0 { left: 1182px; top: 352px; width: 398px; height: 262px; }
+  #box1 { left: 1182px; top: 630px; width: 398px; height: 250px; }
+
+  /* פתקים */
+  #layer { position: absolute; inset: 0; pointer-events: none; }
+  .note { width: 172px; padding: 10px 11px 8px; border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 4px 10px rgba(0,0,0,.10); font-size: var(--fs); line-height: 1.3; cursor: grab; user-select: none; touch-action: none; pointer-events: auto; border-top: 7px solid; word-wrap: break-word; }
+  .note .t { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  .note .by { font-size: .7em; color: rgba(0,0,0,.62); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note.long { font-size: calc(var(--fs) * .84); }
+  #inboxList .note { width: 100%; flex: none; }
+  #layer .note { position: absolute; width: calc(172px * var(--ns, 1)); font-size: calc(var(--fs) * var(--ns, 1)); rotate: var(--rot, 0deg); transition: width .3s, font-size .3s; }
+  #layer .note.long { font-size: calc(var(--fs) * var(--ns, 1) * .84); }
+  .note.dragging { cursor: grabbing; box-shadow: 0 18px 36px rgba(0,0,0,.3); transform: scale(1.06); rotate: -2deg; z-index: 10; transition: none; }
+  .note.fresh { animation: flyin .9s cubic-bezier(.2,.9,.3,1.25) both, glow 3.5s ease-out; }
+  @keyframes flyin { 0% { transform: translateX(-330px) rotate(-14deg) scale(.85); opacity: 0; } 55% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+  @keyframes glow { 0%, 40% { box-shadow: 0 0 0 4px rgba(44,93,146,.55), 0 6px 16px rgba(0,0,0,.2); } 100% { box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 4px 10px rgba(0,0,0,.10); } }
+  .names-off .note .by { display: none; }
+
+  /* שכבות קופצות */
+  #big { position: fixed; inset: 0; background: rgba(15,25,40,.7); display: none; align-items: center; justify-content: center; z-index: 40; }
+  #big.on { display: flex; }
+  #bigCard { background: #fff; border-radius: 14px; padding: 30px 36px; text-align: center; max-width: 94vw; }
+  #bigCard h2 { margin: 0 0 6px; color: var(--navy); font-size: 32px; }
+  .qrgrid { display: flex; gap: 26px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+  .qrgrid .one { text-align: center; }
+  .qrgrid .one svg { width: 230px; height: 230px; display: block; }
+  .qrgrid.single .one svg { width: min(60vh, 520px); height: min(60vh, 520px); }
+  .qrgrid .one b { font-size: 24px; color: var(--navy); display: block; margin-top: 4px; }
+  .qrgrid .one code { font-size: 13px; color: var(--muted); direction: ltr; display: block; }
+
+  #detail .text { font-size: 30px; font-weight: 700; line-height: 1.35; padding: 22px; border-radius: 6px; border-top: 10px solid; margin: 8px 0 10px; white-space: pre-wrap; }
+  #detail .meta { color: var(--muted); font-size: 16px; }
+  #toast { position: fixed; bottom: 18px; right: 50%; transform: translateX(50%); background: var(--navy); color: #fff; padding: 9px 18px; border-radius: 6px; font-weight: 600; display: none; z-index: 60; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <div id="head">
+      <div id="title"></div>
+      <div id="gname"></div>
+      <div id="tabs"></div>
+      <div id="tools">
+        <button id="bQr" title="QR גדול לכל הקבוצות">▦</button>
+        <button id="bMinus" title="הקטנת טקסט">א-</button>
+        <button id="bPlus" title="הגדלת טקסט">א+</button>
+        <button id="bFull" title="מסך מלא">⛶</button>
+        <button id="bAdmin" title="ניהול">⚙</button>
+      </div>
+      <div id="qrmini"><div class="q"></div><div class="lbl">סרקו<br>והוסיפו<br>רעיון</div>
+        <div id="qrpop"><div class="q"></div><b></b><span>סרקו עם מצלמת הטלפון והוסיפו רעיון</span></div></div>
+    </div>
+
+    <svg id="venn" viewBox="0 0 1600 900"></svg>
+
+    <div id="inbox"><h2>רעיונות חדשים <span id="inCount"></span></h2><div id="inboxList"></div></div>
+
+    <div class="panel" id="hmw"><h3 id="hmwLabel"></h3><div class="q" id="hmwQ"></div></div>
+    <div class="panel box" id="box0"><h3></h3></div>
+    <div class="panel box" id="box1"><h3></h3></div>
+
+    <div id="layer"></div>
+  </div>
+</div>
+
+<div id="big"><div id="bigCard"></div></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var stage = $('#stage'), layer = $('#layer'), inboxList = $('#inboxList');
+  var S = GC.merge(null), ideas = [], ver = '', scale = 1;
+  var G = Number(GC.Q.get('g')) || 1;
+  var els = {};             // id -> element
+  var loadedAt = Date.now(), firstLoad = true;
+  var busy = 0;             // פעולות שממתינות לשרת
+  var drag = null;
+  var keyOk = GC.LOCAL;
+
+  /* ---------- התאמה לגודל המסך ---------- */
+  function fit() {
+    var w = innerWidth, h = innerHeight;
+    scale = Math.min(w / GC.W, h / GC.H);
+    stage.style.transform = 'scale(' + scale + ')';
+    stage.style.left = (w - GC.W * scale) / 2 + 'px';
+    stage.style.top = (h - GC.H * scale) / 2 + 'px';
+  }
+  addEventListener('resize', fit); fit();
+
+  var fs = Number(localStorage.getItem('gc_fs')) || 18;
+  function setFs(v) { fs = Math.max(13, Math.min(28, v)); stage.style.setProperty('--fs', fs + 'px'); localStorage.setItem('gc_fs', fs); }
+  setFs(fs);
+
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.display = 'none'; }, 2600);
+  }
+
+  /* ---------- שלד הלוח ---------- */
+  function drawStatic() {
+    document.title = S.title + ' – ' + (S.groups[G - 1] || {}).name;
+    $('#title').textContent = S.title;
+    var grp = S.groups[G - 1] || S.groups[0];
+    $('#gname').textContent = '· ' + grp.name;
+    $('#hmwLabel').textContent = S.hmwLabel;
+    $('#hmwQ').textContent = grp.question;
+    $('#box0 h3').textContent = S.boxes[0];
+    $('#box1 h3').textContent = S.boxes[1];
+    stage.classList.toggle('names-off', S.showNames === false);
+
+    var cols = ['#127083', '#b9592f', '#2c5d92'];
+    var C = GC.GEO.circles, svg = '';
+    C.forEach(function (c, i) {
+      svg += '<circle cx="' + c.cx + '" cy="' + c.cy + '" r="' + c.r + '" fill="' + cols[i] + '" fill-opacity=".05" stroke="' + cols[i] + '" stroke-width="3"/>';
+    });
+    var lp = [[C[0].cx, C[0].cy - 158], [C[1].cx - 78, C[1].cy - 100], [C[2].cx + 78, C[2].cy - 100]];
+    S.circles.forEach(function (c, i) {
+      svg += '<text class="clab" x="' + lp[i][0] + '" y="' + lp[i][1] + '" text-anchor="middle" fill="' + cols[i] + '">' + GC.esc(c.label) + '</text>';
+      if (c.sub) svg += '<text class="csub" x="' + lp[i][0] + '" y="' + (lp[i][1] + 25) + '" text-anchor="middle">' + GC.esc(c.sub) + '</text>';
+    });
+    $('#venn').innerHTML = svg;
+
+    $('#qrmini > .q').innerHTML = GC.qrSvg(GC.joinUrl(G), 3);
+    $('#qrpop .q').innerHTML = GC.qrSvg(GC.joinUrl(G), 10);
+    $('#qrpop b').textContent = grp.name;
+  }
+
+  function drawTabs() {
+    var counts = {};
+    ideas.forEach(function (o) { counts[o.group] = (counts[o.group] || 0) + 1; });
+    $('#tabs').innerHTML = S.groups.map(function (g, i) {
+      var n = i + 1;
+      return '<button data-g="' + n + '" class="' + (n === G ? 'on' : '') + '">' + n + '<small>(' + (counts[n] || 0) + ')</small></button>';
+    }).join('');
+  }
+  $('#tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (b) switchGroup(Number(b.dataset.g));
+  });
+  function switchGroup(n) {
+    if (n === G || n < 1 || n > S.groups.length) return;
+    G = n;
+    history.replaceState(null, '', '?g=' + n + (GC.Q.has('local') ? '&local' : ''));
+    Object.keys(els).forEach(function (id) { els[id].remove(); }); els = {};
+    drawStatic(); render();
+  }
+
+  /* ---------- פתקים ---------- */
+  function noteHtml(o) {
+    var by = [o.name, o.org].filter(Boolean).join(' · ');
+    return '<div class="t">' + GC.esc(o.text) + '</div>' + (by ? '<div class="by">' + GC.esc(by) + '</div>' : '');
+  }
+  var cmap = {};
+  function rot(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997; return (h % 5 - 2) * .6; }
+  function paint(el, o) {
+    var c = cmap[o.id] || GC.PALETTE[0];
+    el.style.setProperty('--rot', rot(o.id) + 'deg');
+    el.style.background = c.bg; el.style.borderTopColor = c.edge;
+    el.classList.toggle('long', o.text.length > 90);
+    var h = noteHtml(o);
+    if (el._h !== h) { el.innerHTML = h; el._h = h; }
+  }
+
+  function render() {
+    drawTabs();
+    cmap = GC.colorMap(ideas);
+    var mine = ideas.filter(function (o) { return o.group === G && o.status !== 'deleted'; });
+    var seen = {};
+    // פתקים חדשים למעלה
+    var inbox = mine.filter(function (o) { return o.status !== 'placed'; }).sort(function (a, b) { return b.created - a.created; });
+    var placed = mine.filter(function (o) { return o.status === 'placed'; }).sort(function (a, b) { return a.updated - b.updated; });
+
+    inbox.forEach(function (o, i) {
+      seen[o.id] = 1;
+      if (drag && drag.id === o.id) return;
+      var el = getEl(o);
+      paint(el, o);
+      el.style.left = el.style.top = '';
+      var at = inboxList.children[i];
+      if (el.parentNode !== inboxList || at !== el) inboxList.insertBefore(el, at || null);
+    });
+    placed.forEach(function (o) {
+      seen[o.id] = 1;
+      if (drag && drag.id === o.id) return;
+      var el = getEl(o);
+      paint(el, o);
+      if (el.parentNode !== layer) layer.appendChild(el);
+      el.style.left = o.x + 'px'; el.style.top = o.y + 'px';
+    });
+    Object.keys(els).forEach(function (id) { if (!seen[id]) { els[id].remove(); delete els[id]; } });
+    // ככל שיש יותר פתקים על הקנבס, הם קטנים כדי שיישאר מקום
+    var n = placed.length;
+    stage.style.setProperty('--ns', n <= 10 ? 1 : n <= 16 ? .88 : n <= 24 ? .78 : n <= 34 ? .68 : .6);
+
+    $('#inCount').textContent = inbox.length ? '(' + inbox.length + ')' : '';
+    var empty = inboxList.querySelector('.empty');
+    if (!inbox.length && !empty) inboxList.insertAdjacentHTML('beforeend', '<div class="empty">סרקו את ה-QR<br>והוסיפו רעיונות.<br>הם יופיעו כאן.</div>');
+    if (inbox.length && empty) empty.remove();
+    firstLoad = false;
+  }
+
+  function getEl(o) {
+    var el = els[o.id];
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'note' + (!firstLoad && o.created > loadedAt - 5000 ? ' fresh' : '');
+      el.dataset.id = o.id;
+      el.addEventListener('animationend', function () { el.classList.remove('fresh'); });
+      els[o.id] = el;
+    }
+    return el;
+  }
+  function byId(id) { return ideas.filter(function (o) { return o.id === id; })[0]; }
+
+  /* ---------- גרירה ---------- */
+  function toStage(cx, cy) {
+    var r = stage.getBoundingClientRect();
+    return { x: (cx - r.left) / scale, y: (cy - r.top) / scale };
+  }
+  stage.addEventListener('pointerdown', function (e) {
+    var el = e.target.closest('.note'); if (!el || e.button > 0) return;
+    e.preventDefault();
+    var r = el.getBoundingClientRect(), p = toStage(e.clientX, e.clientY), tl = toStage(r.left, r.top);
+    drag = { id: el.dataset.id, el: el, sx: e.clientX, sy: e.clientY, ox: p.x - tl.x, oy: p.y - tl.y, moved: false, w: r.width / scale };
+    el.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    if (!drag.moved) {
+      if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 6) return;
+      drag.moved = true;
+      var el = drag.el, r = el.getBoundingClientRect(), tl = toStage(r.left, r.top);
+      el.classList.remove('fresh');
+      layer.appendChild(el);
+      el.style.left = tl.x + 'px'; el.style.top = tl.y + 'px';
+      el.classList.add('dragging');
+      drag.ox = Math.min(drag.ox, el.offsetWidth - 10);
+    }
+    var p = toStage(e.clientX, e.clientY);
+    var x = p.x - drag.ox, y = p.y - drag.oy;
+    drag.el.style.left = x + 'px'; drag.el.style.top = y + 'px';
+    var c = center(drag.el, x, y);
+    $('#inbox').classList.toggle('over', GC.zoneAt(c.x, c.y) === 'inbox');
+  });
+  function center(el, x, y) { return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 }; }
+
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  function endDrag() {
+    if (!drag) return;
+    var d = drag; drag = null;
+    $('#inbox').classList.remove('over');
+    var o = byId(d.id);
+    if (!d.moved) { if (o) openDetail(o); return; }
+    d.el.classList.remove('dragging');
+    if (!o) { render(); return; }
+    var x = parseFloat(d.el.style.left), y = parseFloat(d.el.style.top);
+    var h = d.el.offsetHeight, w = d.el.offsetWidth;
+    x = Math.max(2, Math.min(GC.W - w - 2, x));
+    y = Math.max(92, Math.min(GC.H - h - 2, y));
+    var c = { x: x + w / 2, y: y + h / 2 };
+    var zone = GC.zoneAt(c.x, c.y);
+    var prev = { status: o.status, x: o.x, y: o.y, zone: o.zone };
+    if (zone === 'inbox') { o.status = 'inbox'; o.x = o.y = null; }
+    else { o.status = 'placed'; o.x = Math.round(x); o.y = Math.round(y); }
+    o.zone = zone; o.updated = Date.now();
+    render();
+    send({ action: 'move', id: o.id, status: o.status, x: o.x, y: o.y, zone: zone }, function () {
+      Object.assign(o, prev); render();
+    });
+  }
+
+  /* ---------- שליחה לשרת (עם מפתח מנהל) ---------- */
+  function send(body, onFail) {
+    withKey(function () {
+      busy++;
+      body.key = GC.getKey();
+      GC.post(body).then(function (r) {
+        busy--;
+        if (r.error === 'key') { keyOk = false; GC.setKey(''); toast('צריך סיסמת מנהל'); onFail && onFail(); askKey(); return; }
+        if (r.error) { toast('שגיאה: ' + r.error); onFail && onFail(); }
+        poll(true);
+      }).catch(function () { busy--; toast('אין חיבור לשרת – השינוי לא נשמר'); onFail && onFail(); });
+    }, onFail);
+  }
+  function withKey(fn, onFail) {
+    if (keyOk || GC.getKey()) return fn();
+    askKey(fn, onFail);
+  }
+  function askKey(fn, onFail) {
+    modal('<h3>סיסמת מנהל</h3><p class="muted">כדי להזיז ולערוך פתקים במסך ההקרנה. (הסיסמה נקבעת בעמוד הניהול.)</p>' +
+      '<input type="password" id="kIn" autocomplete="current-password"><div class="err" id="kErr"></div>' +
+      '<div class="row"><button class="btn primary" id="kOk">כניסה</button><button class="btn" data-close>ביטול</button></div>', function (m) {
+      var go = function () {
+        var k = m.querySelector('#kIn').value;
+        GC.post({ action: 'checkKey', key: k }).then(function (r) {
+          if (r.ok) { GC.setKey(k); keyOk = true; m.close(); fn && fn(); }
+          else m.querySelector('#kErr').textContent = 'סיסמה שגויה';
+        });
+      };
+      m.querySelector('#kOk').onclick = go;
+      m.querySelector('#kIn').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+      m.querySelector('#kIn').focus();
+    }, onFail);
+  }
+
+  function modal(html, init, onCancel) {
+    var bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal">' + html + '</div>';
+    document.body.appendChild(bg);
+    var m = bg.firstChild;
+    m.close = function () { bg.remove(); };
+    bg.addEventListener('click', function (e) {
+      if (e.target === bg || e.target.hasAttribute('data-close')) { bg.remove(); onCancel && onCancel(); }
+    });
+    init && init(m);
+    return m;
+  }
+
+  /* ---------- פתק בהגדלה + עריכה ---------- */
+  function openDetail(o) {
+    var c = cmap[o.id] || GC.PALETTE[0];
+    var by = [o.name, o.org].filter(Boolean).join(' · ');
+    var groups = S.groups.map(function (g, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === o.group ? ' selected' : '') + '>' + GC.esc(g.name) + '</option>'; }).join('');
+    modal('<div id="detail"><div class="text" style="background:' + c.bg + ';border-color:' + c.edge + '">' + GC.esc(o.text) + '</div>' +
+      '<div class="meta">' + GC.esc(by || 'ללא שם') + ' · ' + GC.esc(GC.zoneName(o.zone, S)) + '</div>' +
+      '<details style="margin-top:14px"><summary class="muted" style="cursor:pointer">עריכה</summary>' +
+      '<label>טקסט</label><textarea id="eT" rows="3">' + GC.esc(o.text) + '</textarea>' +
+      '<div style="display:flex;gap:10px"><div style="flex:1"><label>שם</label><input type="text" id="eN" value="' + GC.esc(o.name) + '"></div>' +
+      '<div style="flex:1"><label>מאיפה</label><input type="text" id="eO" value="' + GC.esc(o.org) + '"></div></div>' +
+      '<label>העברה לקבוצה</label><select id="eG">' + groups + '</select>' +
+      '<div class="row"><button class="btn primary" id="eSave">שמירה</button>' +
+      (o.status === 'placed' ? '<button class="btn" id="eBack">החזרה לרעיונות החדשים</button>' : '') +
+      '<button class="btn danger" id="eDel">מחיקה</button></div></details>' +
+      '<div class="row"><button class="btn" data-close>סגירה</button></div></div>', function (m) {
+      m.querySelector('#eSave').onclick = function () {
+        var body = { action: 'edit', id: o.id, text: m.querySelector('#eT').value.trim(), name: m.querySelector('#eN').value.trim(), org: m.querySelector('#eO').value.trim() };
+        var g = Number(m.querySelector('#eG').value);
+        if (g !== o.group) body.group = g;
+        Object.assign(o, { text: body.text, name: body.name, org: body.org });
+        if (body.group) { o.group = g; o.status = 'inbox'; }
+        m.close(); render(); send(body);
+      };
+      var back = m.querySelector('#eBack');
+      if (back) back.onclick = function () { o.status = 'inbox'; o.zone = 'inbox'; m.close(); render(); send({ action: 'move', id: o.id, status: 'inbox', zone: 'inbox' }); };
+      m.querySelector('#eDel').onclick = function () {
+        if (!confirm('למחוק את הפתק? (אפשר לשחזר מעמוד הניהול)')) return;
+        o.status = 'deleted'; m.close(); render(); send({ action: 'delete', id: o.id });
+      };
+    });
+  }
+
+  /* ---------- QR גדול ---------- */
+  function showQr(all) {
+    var list = all ? S.groups.map(function (g, i) { return i + 1; }) : [G];
+    $('#bigCard').innerHTML = '<h2>' + (all ? 'סרקו את ה-QR של הקבוצה שלכם' : 'סרקו והוסיפו רעיון – ' + GC.esc(S.groups[G - 1].name)) + '</h2>' +
+      '<div class="muted">לחיצה בכל מקום לסגירה</div><div class="qrgrid' + (all ? '' : ' single') + '">' +
+      list.map(function (n) {
+        return '<div class="one">' + GC.qrSvg(GC.joinUrl(n), 6) + '<b>' + GC.esc(S.groups[n - 1].name) + '</b>' + (all ? '' : '<code>' + GC.esc(GC.joinUrl(n)) + '</code>') + '</div>';
+      }).join('') + '</div>';
+    $('#big').classList.add('on');
+  }
+  $('#big').onclick = function () { $('#big').classList.remove('on'); };
+  $('#qrmini > .q').onclick = function () { showQr(false); };
+  $('#bQr').onclick = function () { showQr(true); };
+  $('#bPlus').onclick = function () { setFs(fs + 1); };
+  $('#bMinus').onclick = function () { setFs(fs - 1); };
+  $('#bFull').onclick = function () { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
+  $('#bAdmin').onclick = function () { window.open('admin.html' + (GC.Q.has('local') ? '?local' : ''), '_blank'); };
+  addEventListener('keydown', function (e) {
+    if (document.querySelector('.modal-bg') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key >= '1' && e.key <= '9') switchGroup(Number(e.key));
+    if (e.key === 'q' || e.key === '/') showQr(false);
+    if (e.key === 'Escape') $('#big').classList.remove('on');
+  });
+
+  /* ---------- סנכרון ---------- */
+  function poll(force) {
+    if (drag || (busy && !force)) return;
+    GC.get({ g: 0, v: force ? '' : ver }).then(function (r) {
+      if (!r || r.error || r.same) return;
+      if (drag || busy) return;
+      ver = r.v;
+      var nS = GC.merge(r.settings);
+      var changed = JSON.stringify(nS) !== JSON.stringify(S);
+      S = nS;
+      if (G > S.groups.length) G = 1;
+      ideas = r.ideas;
+      if (changed || firstLoad) drawStatic();
+      render();
+      try { localStorage.setItem('gc_board_backup', JSON.stringify({ at: Date.now(), settings: r.settings, ideas: ideas })); } catch (e) { }
+    }).catch(function () { });
+  }
+  drawStatic();
+  poll(true);
+  setInterval(poll, GC.LOCAL ? 1000 : 2500);
+  if (GC.LOCAL) { document.body.insertAdjacentHTML('beforeend', '<div class="demo-flag">מצב הדגמה מקומי – הנתונים נשמרים רק בדפדפן הזה</div>'); addEventListener('storage', function () { poll(); }); }
+})();
+</script>
+</body>
+</html>

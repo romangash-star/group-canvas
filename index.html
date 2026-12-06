@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>קנבס קבוצתי</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  main { max-width: 760px; margin: 60px auto; padding: 0 20px; }
+  h1 { color: var(--navy); font-size: 36px; margin: 0 0 6px; }
+  .links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px; }
+  .links a { display: block; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 20px; text-decoration: none; color: var(--ink); }
+  .links a:hover { border-color: var(--blue); }
+  .links b { display: block; font-size: 20px; color: var(--navy); margin-bottom: 4px; }
+  @media (max-width: 640px) { .links { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>קנבס קבוצתי</h1>
+  <p class="muted">משתתפים סורקים QR של הקבוצה, כותבים רעיון בנייד, והוא מופיע כפתק במסך ההקרנה. המנחה גורר כל פתק למקום שלו על הקנבס.</p>
+  <div class="links">
+    <a id="lBoard" href="board.html?g=1"><b>מסך ההקרנה</b>הקנבס עם הפתקים, לכל קבוצה בנפרד</a>
+    <a id="lAdmin" href="admin.html"><b>ניהול</b>עריכה, הגדרות, QR, סיכום וגיבוי</a>
+    <a id="lJoin" href="join.html"><b>טופס משתתף</b>מה שהמשתתפים רואים בנייד</a>
+  </div>
+</main>
+<script>
+  if (location.search.indexOf('local') >= 0) ['lBoard', 'lAdmin', 'lJoin'].forEach(function (id) {
+    var a = document.getElementById(id); a.href += (a.href.indexOf('?') >= 0 ? '&' : '?') + 'local';
+  });
+</script>
+</body>
+</html>

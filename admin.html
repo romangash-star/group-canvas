@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>קנבס קבוצתי – ניהול</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  header { background: var(--navy); color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 22px; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button { background: transparent; border: 0; color: #cfdbea; padding: 8px 12px; border-radius: 6px; font-weight: 700; font-size: 16px; }
+  nav button.on { background: #fff; color: var(--navy); }
+  header .right { margin-inline-start: auto; display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  header a { color: #fff; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px; }
+  section { display: none; }
+  section.on { display: block; }
+  h2 { color: var(--navy); margin: 0 0 4px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; margin-bottom: 16px; }
+  .card h3 { margin: 0 0 6px; color: var(--navy); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grp { display: grid; grid-template-columns: 40px 220px 1fr; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid #eef1f4; }
+  .grp b { font-size: 20px; color: var(--navy); padding-top: 8px; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+  .bar select, .bar input { width: auto; }
+  .check { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 10px 0; }
+  .check input { width: 18px; height: 18px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 15px; }
+  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid #eef1f4; vertical-align: top; }
+  th { background: #f1f4f8; position: sticky; top: 0; font-size: 14px; color: var(--muted); }
+  td[contenteditable] { outline: none; border-radius: 4px; }
+  td[contenteditable]:focus { background: #fffbe0; box-shadow: 0 0 0 2px #e9cf4f inset; }
+  td .dot { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; }
+  tr.deleted td { opacity: .45; text-decoration: line-through; }
+  tr.deleted td:last-child { opacity: 1; text-decoration: none; }
+  .tablewrap { max-height: 70vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .qrcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .qrcard { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; text-align: center; break-inside: avoid; }
+  .qrcard svg { width: 200px; height: 200px; }
+  .qrcard h3 { margin: 4px 0; color: var(--navy); font-size: 22px; }
+  .qrcard .url { direction: ltr; font-size: 12px; color: var(--muted); word-break: break-all; }
+  .qrcard .links { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
+  .stat { display: flex; gap: 12px; flex-wrap: wrap; margin: 10px 0 16px; }
+  .stat div { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; min-width: 120px; }
+  .stat b { display: block; font-size: 28px; color: var(--navy); }
+  #sumOut .g { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 18px 22px; margin-bottom: 16px; }
+  #sumOut h3 { margin: 0; color: var(--navy); font-size: 22px; }
+  #sumOut .qq { color: var(--muted); margin: 4px 0 10px; }
+  #sumOut h4 { margin: 14px 0 6px; color: var(--blue); }
+  #sumOut ul { margin: 0; padding-inline-start: 20px; }
+  #sumOut li { margin: 3px 0; }
+  #sumOut li small { color: var(--muted); }
+  .ok { color: var(--ok); font-weight: 700; }
+  .pill { font-size: 13px; padding: 2px 8px; border-radius: 4px; background: #eef1f4; white-space: nowrap; }
+  #login { max-width: 420px; margin: 60px auto; }
+  @media print {
+    header, .noprint, .bar { display: none !important; }
+    main { padding: 0; max-width: none; }
+    .card, #sumOut .g, .qrcard { border: 0; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>ניהול הקנבס</h1>
+  <nav id="nav" hidden>
+    <button data-s="ideas" class="on">רעיונות</button>
+    <button data-s="summary">סיכום</button>
+    <button data-s="qr">QR וקישורים</button>
+    <button data-s="settings">הגדרות</button>
+    <button data-s="backup">גיבוי</button>
+  </nav>
+  <div class="right"><span id="live"></span><a href="board.html" id="boardLink" target="_blank">למסך ההקרנה ↗</a></div>
+</header>
+
+<main>
+  <div class="card" id="login" hidden></div>
+
+  <!-- רעיונות -->
+  <section id="s-ideas" class="on">
+    <h2>כל הרעיונות</h2>
+    <p class="muted">לחיצה על טקסט, שם או ארגון מאפשרת לערוך אותו. השינוי נשמר כשיוצאים מהשדה.</p>
+    <div class="bar">
+      <select id="fG"></select>
+      <select id="fS"><option value="">כל המצבים</option><option value="inbox">ממתין למיקום</option><option value="placed">על הקנבס</option><option value="deleted">נמחק</option></select>
+      <input type="text" id="fQ" placeholder="חיפוש…" style="width:220px">
+      <span class="muted" id="fCount"></span>
+      <span style="margin-inline-start:auto"></span>
+      <button class="btn small" id="addBtn">+ הוספת רעיון ידנית</button>
+      <button class="btn small danger" id="purgeBtn">מחיקה סופית של הנמחקים</button>
+    </div>
+    <div class="tablewrap"><table><thead><tr><th>קבוצה</th><th style="width:38%">רעיון</th><th>שם</th><th>מאיפה</th><th>אזור</th><th>צבע</th><th>נשלח</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+
+  <!-- סיכום -->
+  <section id="s-summary">
+    <h2>סיכום</h2>
+    <div class="bar noprint">
+      <select id="sumG"></select>
+      <label class="check" style="margin:0"><input type="checkbox" id="sumNames" checked> שמות וארגונים</label>
+      <span style="margin-inline-start:auto"></span>
+      <button class="btn small" id="sPrint">הדפסה / PDF</button>
+      <button class="btn small" id="sWord">הורדה ל-Word</button>
+      <button class="btn small" id="sCsv">הורדה ל-Excel (CSV)</button>
+      <button class="btn small" id="sSheet">כתיבה ללשונית "סיכום" בגיליון</button>
+      <button class="btn small primary" id="sAi">העתקת פרומפט לסיכום עם AI</button>
+    </div>
+    <div class="stat" id="stats"></div>
+    <div id="sumOut"></div>
+  </section>
+
+  <!-- QR -->
+  <section id="s-qr">
+    <h2>QR וקישורים</h2>
+    <p class="muted">כל קבוצה סורקת את ה-QR שלה. אפשר להדפיס את העמוד ולהניח כרטיס על כל שולחן.</p>
+    <div class="bar noprint"><button class="btn small" onclick="print()">הדפסת הכרטיסים</button></div>
+    <div class="qrcards" id="qrcards"></div>
+  </section>
+
+  <!-- הגדרות -->
+  <section id="s-settings">
+    <h2>הגדרות</h2>
+    <div class="card">
+      <div class="grid2">
+        <div><label>כותרת הקנבס</label><input type="text" id="stTitle"></div>
+        <div><label>שם המפגש (לגיבוי ולסיכום)</label><input type="text" id="stSession" placeholder="למשל: מפגש שותפויות, 8.12.2026"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="stLocked"> לסגור את ההוספה (המשתתפים יראו "ההוספה סגורה כרגע")</label>
+      <label class="check"><input type="checkbox" id="stNames"> להציג שם וארגון על הפתקים במסך</label>
+    </div>
+    <div class="card">
+      <h3>קבוצות ושאלות</h3>
+      <div class="bar"><label style="margin:0">מספר קבוצות</label><select id="stN"></select>
+        <label style="margin:0 12px 0 0">כותרת לשאלה</label><input type="text" id="stHmw" style="width:260px">
+        <button class="btn small" id="sameQ">אותה שאלה לכל הקבוצות</button></div>
+      <div id="stGroups"></div>
+    </div>
+    <div class="card">
+      <h3>המעגלים והתיבות</h3>
+      <div class="grid3" id="stCircles"></div>
+      <div class="grid2" style="margin-top:6px">
+        <div><label>תיבה עליונה בצד ימין</label><input type="text" id="stBox0"></div>
+        <div><label>תיבה תחתונה בצד ימין</label><input type="text" id="stBox1"></div>
+      </div>
+    </div>
+    <div class="bar"><button class="btn primary" id="stSave">שמירת ההגדרות</button><span id="stMsg"></span></div>
+  </section>
+
+  <!-- גיבוי -->
+  <section id="s-backup">
+    <h2>גיבוי ושחזור</h2>
+    <div class="card">
+      <h3>הגיבוי הקבוע: Google Sheet</h3>
+      <p>כל רעיון נשמר מיד כשורה בגיליון, עם השם, הארגון, הקבוצה והאזור על הקנבס. אפשר לפתוח אותו ולערוך אותו ישירות.</p>
+      <div class="bar"><a class="btn" id="sheetLink" target="_blank">פתיחת הגיליון ↗</a><button class="btn" id="snapBtn">יצירת עותק גיבוי ב-Drive עכשיו</button><span id="snapMsg"></span></div>
+      <p class="muted">לגיבוי אוטומטי כל שעה: בעורך ה-Apps Script מריצים פעם אחת את הפונקציה installHourlyBackup.</p>
+    </div>
+    <div class="card">
+      <h3>קובץ גיבוי למחשב</h3>
+      <p>כל הרעיונות וההגדרות בקובץ JSON אחד. אפשר לשחזר ממנו בכל רגע.</p>
+      <div class="bar"><button class="btn" id="dlJson">הורדת קובץ גיבוי</button>
+        <label class="btn" style="margin:0;font-weight:600">שחזור מקובץ… <input type="file" id="upJson" accept=".json" hidden></label>
+        <button class="btn" id="fromBoard">שחזור מהעותק שנשמר במחשב ההקרנה</button></div>
+    </div>
+    <div class="card">
+      <h3>סבב חדש</h3>
+      <p>מעביר את כל הרעיונות ללשונית "archive" בגיליון, שומר לפני כן עותק ב-Drive ומנקה את הלוח. ההגדרות נשארות.</p>
+      <div class="bar"><button class="btn danger" id="resetBtn">סגירת הסבב וניקוי הלוח</button><span id="resetMsg"></span></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var S = GC.merge(null), raw = null, ideas = [], ver = '', sheetUrl = '';
+  var L = GC.Q.has('local') ? '?local' : '';
+  $('#boardLink').href = 'board.html' + L;
+
+  function api(body) {
+    body.key = GC.getKey();
+    return GC.post(body).then(function (r) {
+      if (r.error === 'key') { GC.setKey(''); location.reload(); }
+      if (r.error) alert('שגיאה: ' + r.error);
+      refresh(true);
+      return r;
+    }).catch(function () { alert('אין חיבור לשרת'); return {}; });
+  }
+
+  /* ---------- כניסה ---------- */
+  function login(hasKey) {
+    var box = $('#login'); box.hidden = false;
+    document.querySelectorAll('section').forEach(function (s) { s.classList.remove('on'); });
+    box.innerHTML = hasKey
+      ? '<h3>כניסה לניהול</h3><label>סיסמת מנהל</label><input type="password" id="k" autocomplete="current-password"><div class="err" id="e"></div><button class="btn primary" id="go">כניסה</button>'
+      : '<h3>הגדרה ראשונה</h3><p>בחרו סיסמת מנהל. היא תשמש לניהול ולהזזת פתקים במסך ההקרנה.</p><label>סיסמה חדשה (4 תווים לפחות)</label><input type="password" id="k" autocomplete="new-password"><div class="err" id="e"></div><button class="btn primary" id="go">שמירה וכניסה</button>';
+    var go = function () {
+      var k = $('#k').value.trim();
+      GC.post({ action: hasKey ? 'checkKey' : 'setKey', key: k }).then(function (r) {
+        if (r.ok) { GC.setKey(k); sheetUrl = r.sheetUrl || ''; enter(); }
+        else $('#e').textContent = r.error === 'short' ? 'הסיסמה קצרה מדי' : 'סיסמה שגויה';
+      }).catch(function () { $('#e').textContent = 'אין חיבור לשרת'; });
+    };
+    $('#go').onclick = go; $('#k').onkeydown = function (e) { if (e.key === 'Enter') go(); }; $('#k').focus();
+  }
+  function enter() {
+    $('#login').hidden = true; $('#nav').hidden = false;
+    show(location.hash.slice(1) || 'ideas');
+    if (sheetUrl) $('#sheetLink').href = sheetUrl; else $('#sheetLink').hidden = true;
+    fillSettings();
+    setInterval(refresh, 5000);
+  }
+
+  function show(id) {
+    if (!$('#s-' + id)) id = 'ideas';
+    document.querySelectorAll('section').forEach(function (s) { s.classList.toggle('on', s.id === 's-' + id); });
+    document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === id); });
+    history.replaceState(null, '', L + '#' + id);
+    if (id === 'summary') summary();
+    if (id === 'qr') qr();
+  }
+  $('#nav').onclick = function (e) { var b = e.target.closest('button'); if (b) show(b.dataset.s); };
+
+  /* ---------- נתונים ---------- */
+  function refresh(force) {
+    return GC.get({ g: 0, all: '1', v: force ? '' : ver }).then(function (r) {
+      if (!r || r.error || r.same) return;
+      ver = r.v; raw = r.settings; S = GC.merge(r.settings); ideas = r.ideas;
+      $('#live').textContent = ideas.filter(function (o) { return o.status !== 'deleted'; }).length + ' רעיונות';
+      fillFilters(); table();
+      if ($('#s-summary').classList.contains('on')) summary();
+    });
+  }
+
+  function groupOpts(sel, withAll) {
+    var cur = sel.value;
+    sel.innerHTML = (withAll ? '<option value="0">כל הקבוצות</option>' : '') + S.groups.map(function (g, i) {
+      return '<option value="' + (i + 1) + '">' + GC.esc(g.name) + '</option>';
+    }).join('');
+    if (cur) sel.value = cur;
+  }
+  function fillFilters() { groupOpts($('#fG'), true); groupOpts($('#sumG'), true); }
+
+  function fmtTime(t) { return t ? new Date(t).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : ''; }
+
+  /* ---------- טבלת רעיונות ---------- */
+  function table() {
+    var g = Number($('#fG').value), st = $('#fS').value, q = $('#fQ').value.trim();
+    var list = ideas.filter(function (o) {
+      if (g && o.group !== g) return false;
+      if (st ? o.status !== st : o.status === 'deleted') return false;
+      if (q && (o.text + ' ' + o.name + ' ' + o.org).indexOf(q) < 0) return false;
+      return true;
+    }).sort(function (a, b) { return a.group - b.group || b.created - a.created; });
+    $('#fCount').textContent = list.length + ' רעיונות';
+    var active = document.activeElement && document.activeElement.closest && document.activeElement.closest('#tbody');
+    if (active) return; // לא לדרוס עריכה פתוחה
+    var cmap = GC.colorMap(ideas);
+    $('#tbody').innerHTML = list.map(function (o) {
+      var c = cmap[o.id] || GC.PALETTE[0];
+      var gs = S.groups.map(function (gg, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === o.group ? ' selected' : '') + '>' + (i + 1) + '</option>'; }).join('');
+      return '<tr data-id="' + o.id + '" class="' + o.status + '">' +
+        '<td><select data-f="group" style="width:auto">' + gs + '</select></td>' +
+        '<td contenteditable data-f="text">' + GC.esc(o.text) + '</td>' +
+        '<td contenteditable data-f="name">' + GC.esc(o.name) + '</td>' +
+        '<td contenteditable data-f="org">' + GC.esc(o.org) + '</td>' +
+        '<td><span class="pill">' + GC.esc(o.status === 'deleted' ? 'נמחק' : GC.zoneName(o.zone, S)) + '</span></td>' +
+        '<td><span class="dot" style="background:' + c.bg + ';border:1px solid ' + c.edge + '"></span></td>' +
+        '<td class="muted">' + fmtTime(o.created) + '</td>' +
+        '<td>' + (o.status === 'deleted' ? '<button class="btn small" data-a="restore">שחזור</button>' : '<button class="btn small danger" data-a="delete">מחיקה</button>') + '</td></tr>';
+    }).join('') || '<tr><td colspan="8" class="muted" style="text-align:center;padding:30px">אין רעיונות עדיין</td></tr>';
+  }
+  ['#fG', '#fS'].forEach(function (s) { $(s).onchange = table; });
+  $('#fQ').oninput = table;
+  $('#tbody').addEventListener('focusout', function (e) {
+    var td = e.target.closest('td[contenteditable]'); if (!td) return;
+    var id = td.parentNode.dataset.id, f = td.dataset.f, val = td.textContent.trim();
+    var o = ideas.filter(function (x) { return x.id === id; })[0];
+    if (!o || o[f] === val) return;
+    o[f] = val; var b = { action: 'edit', id: id }; b[f] = val; api(b);
+  });
+  $('#tbody').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('td[contenteditable]')) { e.preventDefault(); e.target.blur(); } });
+  $('#tbody').addEventListener('change', function (e) {
+    if (e.target.dataset.f === 'group') api({ action: 'edit', id: e.target.closest('tr').dataset.id, group: Number(e.target.value) });
+  });
+  $('#tbody').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-a]'); if (!b) return;
+    api({ action: b.dataset.a, id: b.closest('tr').dataset.id });
+  });
+  $('#purgeBtn').onclick = function () {
+    var n = ideas.filter(function (o) { return o.status === 'deleted'; }).length;
+    if (!n) return alert('אין רעיונות שנמחקו');
+    if (confirm('למחוק לצמיתות ' + n + ' רעיונות שנמחקו? אי אפשר לבטל.')) api({ action: 'purge' });
+  };
+  $('#addBtn').onclick = function () {
+    var g = Number($('#fG').value) || Number(prompt('לאיזו קבוצה? (1-' + S.groups.length + ')', '1'));
+    if (!g) return;
+    var t = prompt('טקסט הרעיון'); if (!t) return;
+    var n = prompt('שם (לא חובה)') || '', o = prompt('מאיפה (לא חובה)') || '';
+    GC.post({ action: 'add', g: g, text: t, name: n, org: o, color: 'y' }).then(function () { refresh(true); });
+  };
+
+  /* ---------- סיכום ---------- */
+  function grouped() {
+    var gsel = Number($('#sumG').value);
+    var live = ideas.filter(function (o) { return o.status !== 'deleted'; });
+    return S.groups.map(function (g, i) {
+      var n = i + 1;
+      if (gsel && gsel !== n) return null;
+      var list = live.filter(function (o) { return o.group === n; });
+      var zones = GC.ZONE_ORDER.map(function (z) {
+        return { code: z, name: GC.zoneName(z, S), items: list.filter(function (o) { return (o.status === 'placed' ? o.zone : 'inbox') === z; }) };
+      }).filter(function (z) { return z.items.length; });
+      return { n: n, name: g.name, question: g.question, count: list.length, zones: zones };
+    }).filter(Boolean);
+  }
+  function summary() {
+    var gs = grouped(), names = $('#sumNames').checked;
+    var live = ideas.filter(function (o) { return o.status !== 'deleted' && (!Number($('#sumG').value) || o.group === Number($('#sumG').value)); });
+    var people = {}, orgs = {};
+    live.forEach(function (o) { if (o.name) people[o.name + '|' + o.org] = 1; if (o.org) orgs[o.org] = (orgs[o.org] || 0) + 1; });
+    var placed = live.filter(function (o) { return o.status === 'placed'; }).length;
+    $('#stats').innerHTML = '<div><b>' + live.length + '</b>רעיונות</div><div><b>' + Object.keys(people).length + '</b>משתתפים ששלחו</div><div><b>' + Object.keys(orgs).length + '</b>ארגונים</div><div><b>' + placed + '</b>מוקמו על הקנבס</div>';
+    $('#sumOut').innerHTML = '<h2 style="margin-bottom:10px">' + GC.esc(S.title) + (S.session ? ' · ' + GC.esc(S.session) : '') + '</h2>' + gs.map(function (g) {
+      return '<div class="g"><h3>' + GC.esc(g.name) + ' <small class="muted">(' + g.count + ')</small></h3><div class="qq">' + GC.esc(g.question) + '</div>' +
+        (g.zones.length ? g.zones.map(function (z) {
+          return '<h4>' + GC.esc(z.name) + ' (' + z.items.length + ')</h4><ul>' + z.items.map(function (o) {
+            var by = [o.name, o.org].filter(Boolean).join(', ');
+            return '<li>' + GC.esc(o.text) + (names && by ? ' <small>– ' + GC.esc(by) + '</small>' : '') + '</li>';
+          }).join('') + '</ul>';
+        }).join('') : '<p class="muted">אין רעיונות</p>') + '</div>';
+    }).join('') + (Object.keys(orgs).length ? '<div class="g"><h3>ארגונים שהשתתפו</h3><p>' + Object.keys(orgs).sort().map(function (o) { return GC.esc(o) + ' (' + orgs[o] + ')'; }).join(' · ') + '</p></div>' : '');
+  }
+  $('#sumG').onchange = summary; $('#sumNames').onchange = summary;
+  $('#sPrint').onclick = function () { print(); };
+
+  function download(name, content, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type: type }));
+    a.download = name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function stamp() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+
+  $('#sWord').onclick = function () {
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Arial;direction:rtl}h2,h3{color:#1b3557}h4{color:#2c5d92;margin-bottom:2px}small{color:#666}</style></head><body dir="rtl">' +
+      $('#stats').innerText.replace(/\n/g, ' ') + $('#sumOut').innerHTML + '</body></html>';
+    download('סיכום קנבס ' + stamp() + '.doc', '﻿' + html, 'application/msword');
+  };
+  function rowsForExport() {
+    return ideas.filter(function (o) { return o.status !== 'deleted'; }).sort(function (a, b) { return a.group - b.group; }).map(function (o) {
+      return { group: S.groups[o.group - 1] ? S.groups[o.group - 1].name : o.group, zone: GC.zoneName(o.status === 'placed' ? o.zone : 'inbox', S), text: o.text, name: o.name, org: o.org, time: new Date(o.created).toLocaleString('he-IL') };
+    });
+  }
+  $('#sCsv').onclick = function () {
+    var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
+    var lines = [['קבוצה', 'אזור', 'רעיון', 'שם', 'מאיפה', 'זמן'].map(q).join(',')].concat(rowsForExport().map(function (r) {
+      return [r.group, r.zone, r.text, r.name, r.org, r.time].map(q).join(',');
+    }));
+    download('רעיונות קנבס ' + stamp() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv');
+  };
+  $('#sSheet').onclick = function () {
+    api({ action: 'summary', rows: rowsForExport() }).then(function (r) {
+      if (r.ok) { if (r.sheetUrl) window.open(r.sheetUrl, '_blank'); else alert('במצב הדגמה אין גיליון'); }
+    });
+  };
+  $('#sAi').onclick = function () {
+    var txt = 'אני מנחה סדנת שותפויות. משתתפים מכמה מגזרים (מגזר ציבורי, מעסיקים, מגזר שלישי) כתבו רעיונות בקבוצות, ומיקמנו אותם על קנבס של שלושה מעגלים חופפים.\n' +
+      'סכם עבורי, לכל קבוצה: 3-5 נושאים מרכזיים, רעיונות שחוזרים בין קבוצות, יוזמות שותפות שעלו במפגש בין המגזרים, ושאלות פתוחות להמשך. בסוף: סיכום רוחבי קצר ו-3 צעדי המשך מומלצים.\n' +
+      'כתוב בעברית, בבהירות, בלי להמציא רעיונות שלא מופיעים כאן.\n\n' + $('#sumOut').innerText;
+    navigator.clipboard.writeText(txt).then(function () { alert('הפרומפט והרעיונות הועתקו. הדביקו ב-Copilot, Gemini או Claude.'); });
+  };
+
+  /* ---------- QR ---------- */
+  function qr() {
+    $('#qrcards').innerHTML = S.groups.map(function (g, i) {
+      var n = i + 1, u = GC.joinUrl(n);
+      return '<div class="qrcard">' + GC.qrSvg(u, 5) + '<h3>' + GC.esc(g.name) + '</h3><div class="muted">סרקו והוסיפו רעיון</div><div class="url">' + GC.esc(u) + '</div>' +
+        '<div class="links noprint"><a class="btn small" target="_blank" href="' + GC.esc(u) + '">טופס</a><a class="btn small" target="_blank" href="board.html?g=' + n + (L ? '&local' : '') + '">מסך</a></div></div>';
+    }).join('');
+  }
+
+  /* ---------- הגדרות ---------- */
+  function fillSettings() {
+    $('#stTitle').value = S.title; $('#stSession').value = S.session || '';
+    $('#stLocked').checked = !!S.locked; $('#stNames').checked = S.showNames !== false;
+    $('#stHmw').value = S.hmwLabel;
+    $('#stN').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<option' + (n === S.groups.length ? ' selected' : '') + '>' + n + '</option>'; }).join('');
+    drawGroups(S.groups);
+    $('#stCircles').innerHTML = S.circles.map(function (c, i) {
+      return '<div><label>מעגל ' + ['עליון', 'שמאלי', 'ימני'][i] + '</label><input type="text" data-c="' + i + '" data-k="label" value="' + GC.esc(c.label) + '">' +
+        '<input type="text" data-c="' + i + '" data-k="sub" placeholder="שורת הסבר (לא חובה)" style="margin-top:6px" value="' + GC.esc(c.sub) + '"></div>';
+    }).join('');
+    $('#stBox0').value = S.boxes[0]; $('#stBox1').value = S.boxes[1];
+  }
+  function drawGroups(gs) {
+    $('#stGroups').innerHTML = gs.map(function (g, i) {
+      return '<div class="grp"><b>' + (i + 1) + '</b><input type="text" data-g="' + i + '" data-k="name" value="' + GC.esc(g.name) + '"><textarea rows="2" data-g="' + i + '" data-k="question">' + GC.esc(g.question) + '</textarea></div>';
+    }).join('');
+  }
+  function readGroups() {
+    var gs = [];
+    $('#stGroups').querySelectorAll('[data-g]').forEach(function (el) {
+      var i = Number(el.dataset.g); gs[i] = gs[i] || {}; gs[i][el.dataset.k] = el.value.trim();
+    });
+    return gs;
+  }
+  $('#stN').onchange = function () {
+    var n = Number($('#stN').value), gs = readGroups();
+    while (gs.length < n) gs.push({ name: 'קבוצה ' + (gs.length + 1), question: gs[0] ? gs[0].question : '' });
+    drawGroups(gs.slice(0, n));
+  };
+  $('#sameQ').onclick = function () {
+    var gs = readGroups(); gs.forEach(function (g) { g.question = gs[0].question; }); drawGroups(gs);
+  };
+  $('#stSave').onclick = function () {
+    var gs = readGroups();
+    var n = gs.length;
+    var lost = ideas.filter(function (o) { return o.group > n && o.status !== 'deleted'; }).length;
+    if (lost && !confirm('יש ' + lost + ' רעיונות בקבוצות שיוסרו. הם יישארו בגיליון אבל לא יוצגו. להמשיך?')) return;
+    var circles = S.circles.map(function (c, i) {
+      return { label: $('[data-c="' + i + '"][data-k="label"]').value.trim(), sub: $('[data-c="' + i + '"][data-k="sub"]').value.trim() };
+    });
+    var ns = {
+      title: $('#stTitle').value.trim() || GC.DEFAULTS.title, session: $('#stSession').value.trim(),
+      locked: $('#stLocked').checked, showNames: $('#stNames').checked,
+      hmwLabel: $('#stHmw').value.trim(), groups: gs, circles: circles,
+      boxes: [$('#stBox0').value.trim(), $('#stBox1').value.trim()]
+    };
+    api({ action: 'settings', settings: ns }).then(function (r) {
+      if (r.ok) { $('#stMsg').innerHTML = '<span class="ok">נשמר ✓ המסך יתעדכן תוך כמה שניות</span>'; setTimeout(function () { $('#stMsg').textContent = ''; }, 4000); }
+    });
+  };
+
+  /* ---------- גיבוי ---------- */
+  $('#dlJson').onclick = function () {
+    download('גיבוי קנבס ' + stamp() + '.json', JSON.stringify({ app: 'group-canvas', at: new Date().toISOString(), settings: raw, ideas: ideas }, null, 1), 'application/json');
+  };
+  function importData(d) {
+    if (!d || !Array.isArray(d.ideas)) return alert('הקובץ לא נראה כמו גיבוי של הקנבס');
+    if (!confirm('לשחזר ' + d.ideas.length + ' רעיונות? כל מה שעל הלוח עכשיו יוחלף. (מומלץ להוריד קודם גיבוי של המצב הנוכחי.)')) return;
+    api({ action: 'import', ideas: d.ideas, settings: d.settings || null }).then(function (r) { if (r.ok) alert('שוחזר ✓'); });
+  }
+  $('#upJson').onchange = function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    f.text().then(function (t) { try { importData(JSON.parse(t)); } catch (x) { alert('קובץ לא תקין'); } e.target.value = ''; });
+  };
+  $('#fromBoard').onclick = function () {
+    var b = localStorage.getItem('gc_board_backup');
+    if (!b) return alert('לא נמצא עותק במחשב הזה. העותק נשמר רק בדפדפן שבו מסך ההקרנה פתוח.');
+    var d = JSON.parse(b);
+    alert('נמצא עותק מ-' + new Date(d.at).toLocaleString('he-IL') + ' עם ' + d.ideas.length + ' רעיונות.');
+    importData(d);
+  };
+  $('#snapBtn').onclick = function () {
+    $('#snapMsg').textContent = 'יוצר עותק…';
+    api({ action: 'snapshot', label: S.session }).then(function (r) {
+      $('#snapMsg').innerHTML = r.url ? '<a class="ok" target="_blank" href="' + GC.esc(r.url) + '">נוצר עותק ✓ פתיחה</a>' : (GC.LOCAL ? 'במצב הדגמה אין Drive' : '');
+    });
+  };
+  $('#resetBtn').onclick = function () {
+    var n = ideas.filter(function (o) { return o.status !== 'deleted'; }).length;
+    if (!confirm('לסגור את הסבב? ' + n + ' רעיונות יעברו לארכיון בגיליון והלוח יתנקה.')) return;
+    $('#resetMsg').textContent = 'שומר גיבוי ומנקה…';
+    api({ action: 'reset', label: S.session }).then(function (r) {
+      $('#resetMsg').innerHTML = r.ok ? '<span class="ok">הלוח נוקה ✓</span>' + (r.backup ? ' <a target="_blank" href="' + GC.esc(r.backup) + '">העותק שנשמר</a>' : '') : '';
+    });
+  };
+
+  /* ---------- התחלה ---------- */
+  refresh(true).then(function () {
+    if (GC.LOCAL && !GC.getKey()) { GC.setKey('local'); }
+    var k = GC.getKey();
+    GC.get({ g: -1 }).then(function (r) {
+      if (GC.LOCAL) return enter();
+      if (!k) return login(r.hasKey);
+      GC.post({ action: 'checkKey', key: k }).then(function (c) { if (c.ok) { sheetUrl = c.sheetUrl; enter(); } else login(r.hasKey); });
+    });
+  }).catch(function () { alert('אין חיבור לשרת. בדקו את הכתובת ב-config.js'); });
+  if (GC.LOCAL) document.body.insertAdjacentHTML('beforeend', '<div class="demo-flag">מצב הדגמה מקומי – הנתונים נשמרים רק בדפדפן הזה</div>');
+})();
+</script>
+</body>
+</html>

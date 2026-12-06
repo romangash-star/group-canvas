@@ -1,0 +1,35 @@
+@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap');
+:root {
+  --navy: #1b3557; --blue: #2c5d92; --teal: #127083; --rust: #b9592f;
+  --ink: #23303d; --muted: #66727f; --line: #d8dee6; --bg: #f5f7fa; --card: #fff;
+  --ok: #2e7d4f; --bad: #b3261e;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: 'Assistant', 'Segoe UI', Arial, sans-serif; color: var(--ink); background: var(--bg); direction: rtl; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 8px 14px; font-weight: 600; }
+.btn:hover { border-color: var(--blue); }
+.btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+.btn.primary:hover { background: var(--blue); }
+.btn.danger { color: var(--bad); border-color: #e9b9b5; }
+.btn.small { padding: 4px 10px; font-size: 14px; }
+.btn:disabled { opacity: .5; cursor: default; }
+input[type=text], input[type=password], textarea, select {
+  border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; background: #fff; width: 100%;
+}
+input:focus, textarea:focus, select:focus { outline: 2px solid #9cc0e8; border-color: var(--blue); }
+label { font-weight: 600; display: block; margin: 12px 0 5px; }
+.muted { color: var(--muted); }
+.demo-flag { position: fixed; bottom: 8px; left: 8px; background: #fff3cd; border: 1px solid #e8c66a; color: #6b5200; font-size: 13px; padding: 3px 9px; border-radius: 4px; z-index: 99; }
+
+/* חלון קופץ */
+.modal-bg { position: fixed; inset: 0; background: rgba(15, 25, 40, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+.modal { background: #fff; border-radius: 10px; padding: 22px 24px; width: min(560px, 100%); max-height: 92vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal h3 { margin: 0 0 6px; color: var(--navy); }
+.modal .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.swatches { display: flex; gap: 8px; }
+.swatches button { width: 34px; height: 34px; border-radius: 6px; border: 2px solid transparent; }
+.swatches button.on { border-color: var(--navy); box-shadow: 0 0 0 2px #fff inset; }
+.err { color: var(--bad); font-weight: 600; min-height: 1.2em; margin-top: 8px; }
