@@ -476,7 +476,7 @@
       try { localStorage.setItem('gc_board_backup', JSON.stringify({ at: Date.now(), settings: r.settings, ideas: ideas })); } catch (e) { }
     }).catch(function () { });
   }
-  drawStatic();
+  drawStatic(); drawTabs();
   poll(true);
   setInterval(poll, GC.LOCAL ? 1000 : 2500);
   if (GC.LOCAL) { document.body.insertAdjacentHTML('beforeend', '<div class="demo-flag">מצב הדגמה מקומי – הנתונים נשמרים רק בדפדפן הזה</div>'); addEventListener('storage', function () { poll(); }); }
