@@ -28,7 +28,20 @@
   .mine { display: flex; flex-direction: column; gap: 8px; }
   .mine div { padding: 9px 11px; border-radius: 3px; border-top: 5px solid; font-size: 15px; font-weight: 600; }
   .pick a { display: block; padding: 16px; margin-bottom: 10px; background: #fff; border-radius: 8px; text-decoration: none; color: var(--navy); font-weight: 700; font-size: 20px; border: 1px solid var(--line); }
-  .swatches button { width: 40px; height: 40px; }
+  .goal b { display: block; font-size: 20px; color: var(--navy); }
+  .goal span { font-size: 15px; color: var(--muted); }
+  .prog { display: flex; align-items: center; gap: 10px; margin: 12px 0 14px; }
+  .prog .bar { flex: 1; height: 10px; background: #e6ebf1; border-radius: 5px; overflow: hidden; }
+  .prog .bar i { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 5px; transition: width .25s; }
+  .prog .bar i.full { background: var(--ok); }
+  .prog span { font-weight: 800; color: var(--navy); font-size: 15px; white-space: nowrap; min-width: 82px; text-align: left; }
+  ol.ideas { list-style: none; margin: 0; padding: 0; counter-reset: idea; display: flex; flex-direction: column; gap: 10px; }
+  ol.ideas li { counter-increment: idea; position: relative; }
+  ol.ideas li::before { content: counter(idea); position: absolute; right: 10px; top: 11px; width: 26px; height: 26px; border-radius: 13px; background: #e6ebf1; color: var(--muted); font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: background .2s, color .2s; }
+  ol.ideas li.has::before { background: var(--navy); color: #fff; }
+  ol.ideas textarea { min-height: 0; font-size: 17px; padding: 11px 46px 11px 12px; background: #fffbe6; border-color: #eadf9f; line-height: 1.4; }
+  ol.ideas li.has textarea { background: #fff4b8; }
+  .addmore { width: 100%; margin-top: 10px; border-style: dashed; color: var(--blue); padding: 11px; }
   .hint { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
 </style>
 </head>
@@ -46,7 +59,6 @@
   var S = GC.merge(null);
   var me = JSON.parse(localStorage.getItem('gc_me') || '{}');
   var mine = JSON.parse(localStorage.getItem('gc_mine') || '[]');
-  var draft = '';
 
   function saveMe() { localStorage.setItem('gc_me', JSON.stringify(me)); }
 
@@ -81,43 +93,80 @@
     };
   }
 
-  /* שלב 2 – הרעיון */
+  /* שלב 2 – הרעיונות: לפחות 7, שולחים הכול ביחד */
+  var MIN = 7;
+  var DKEY = 'gc_drafts_' + G;
+  function loadDrafts() { try { return JSON.parse(localStorage.getItem(DKEY)) || []; } catch (e) { return []; } }
+  function saveDrafts(list) { localStorage.setItem(DKEY, JSON.stringify(list)); }
+
   function form(msg) {
     if (S.locked) { main.innerHTML = '<div class="card done"><div class="big">⏸</div><h2 style="color:var(--navy)">ההוספה סגורה כרגע</h2><p class="muted">המנחה יפתח אותה שוב בקרוב.</p><button class="btn" onclick="location.reload()">רענון</button></div>' + mineHtml(); return; }
+    var drafts = loadDrafts();
+    while (drafts.length < MIN) drafts.push('');
     main.innerHTML = '<div class="card me"><span>שולחים בתור <b>' + GC.esc(me.name) + '</b> · ' + GC.esc(me.org) + '</span><button class="linkbtn" id="chg">שינוי</button></div>' +
-      '<form class="card" id="f"><label for="t">הרעיון שלכם</label>' +
-      '<textarea id="t" maxlength="300" placeholder="רעיון אחד בכל פתק. קצר וברור."></textarea><div class="count" id="cnt">0/300</div>' +
+      '<form class="card" id="f">' +
+      '<div class="goal"><b>כתבו לפחות 7 רעיונות, ואפשר יותר</b><span>רעיון אחד בכל פתק. בסוף שולחים את כולם ביחד.</span></div>' +
+      '<div class="prog"><div class="bar"><i id="pBar"></i></div><span id="pTxt"></span></div>' +
+      '<ol class="ideas" id="ideas"></ol>' +
+      '<button type="button" class="btn addmore" id="addMore">+ עוד רעיון</button>' +
       '<div class="err" id="err">' + (msg || '') + '</div>' +
-      '<button class="btn primary send" id="go">שליחה למסך</button></form>' + mineHtml();
-    var t = $('#t');
-    t.value = draft;
-    t.oninput = function () { draft = t.value; $('#cnt').textContent = t.value.length + '/300'; };
-    t.oninput();
+      '<button class="btn primary send" id="go"></button></form>' + mineHtml();
+    var box = $('#ideas');
+
+    function row(val) {
+      var li = document.createElement('li');
+      li.innerHTML = '<textarea rows="2" maxlength="300" placeholder="רעיון…"></textarea>';
+      li.firstChild.value = val || '';
+      box.appendChild(li);
+      return li.firstChild;
+    }
+    drafts.forEach(row);
+
+    function filled() {
+      return Array.prototype.map.call(box.querySelectorAll('textarea'), function (t) { return t.value.trim(); }).filter(Boolean);
+    }
+    function update() {
+      var all = Array.prototype.map.call(box.querySelectorAll('textarea'), function (t) { return t.value; });
+      saveDrafts(all);
+      var n = filled().length;
+      $('#pBar').style.width = Math.min(100, n / MIN * 100) + '%';
+      $('#pBar').classList.toggle('full', n >= MIN);
+      $('#pTxt').textContent = n >= MIN ? n + ' רעיונות ✓' : n + ' מתוך 7';
+      Array.prototype.forEach.call(box.children, function (li) { li.classList.toggle('has', !!li.firstChild.value.trim()); });
+      var go = $('#go');
+      go.disabled = !n;
+      go.textContent = n ? 'שליחת ' + (n === 1 ? 'רעיון אחד' : n + ' רעיונות') + ' למסך' : 'שליחה למסך';
+    }
+    box.addEventListener('input', update);
+    update();
+
     $('#chg').onclick = who;
+    $('#addMore').onclick = function () { row('').focus(); update(); };
+
     $('#f').onsubmit = function (e) {
       e.preventDefault();
-      var text = t.value.trim();
-      if (!text) { $('#err').textContent = 'כתבו רעיון לפני השליחה'; return; }
+      var texts = filled();
+      if (!texts.length) { $('#err').textContent = 'כתבו לפחות רעיון אחד'; return; }
+      if (texts.length < MIN && !confirm('כתבתם ' + texts.length + ' רעיונות מתוך 7. לשלוח בכל זאת?')) return;
       var go = $('#go'); go.disabled = true; go.textContent = 'שולח…';
-      GC.post({ action: 'add', g: G, name: me.name, org: me.org, text: text }).then(function (r) {
+      GC.post({ action: 'addMany', g: G, name: me.name, org: me.org, texts: texts }).then(function (r) {
         if (r.ok) {
-          draft = '';
-          mine.unshift({ g: G, text: text, at: Date.now() });
-          localStorage.setItem('gc_mine', JSON.stringify(mine.slice(0, 50)));
-          done();
+          saveDrafts([]);
+          texts.slice().reverse().forEach(function (t) { mine.unshift({ g: G, text: t, at: Date.now() }); });
+          localStorage.setItem('gc_mine', JSON.stringify(mine.slice(0, 80)));
+          done(texts.length);
         } else if (r.error === 'locked') { S.locked = true; form(); }
-        else { go.disabled = false; go.textContent = 'שליחה למסך'; $('#err').textContent = 'השליחה נכשלה, נסו שוב (' + r.error + ')'; }
+        else { update(); $('#err').textContent = 'השליחה נכשלה, נסו שוב (' + r.error + ')'; }
       }).catch(function () {
-        go.disabled = false; go.textContent = 'שליחה למסך';
-        $('#err').textContent = 'אין חיבור. הטקסט נשמר כאן, נסו לשלוח שוב.';
+        update(); $('#err').textContent = 'אין חיבור. הרעיונות שמורים כאן, נסו לשלוח שוב.';
       });
     };
   }
 
-  function done() {
-    main.innerHTML = '<div class="card done"><div class="big">✓</div><h2>הרעיון נשלח!</h2><p class="muted">הוא מופיע עכשיו במסך הגדול.</p>' +
-      '<button class="btn primary send" id="more">עוד רעיון</button></div>' + mineHtml();
-    $('#more').onclick = function () { form(); $('#t').focus(); };
+  function done(n) {
+    main.innerHTML = '<div class="card done"><div class="big">✓</div><h2>' + (n === 1 ? 'הרעיון נשלח!' : n + ' רעיונות נשלחו!') + '</h2><p class="muted">הם מופיעים עכשיו במסך הגדול.</p>' +
+      '<button class="btn primary send" id="more">יש לי עוד רעיונות</button></div>' + mineHtml();
+    $('#more').onclick = function () { form(); var t = main.querySelector('textarea'); if (t) t.focus(); };
   }
 
   function mineHtml() {

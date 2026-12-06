@@ -243,7 +243,9 @@
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   }
 
+  var freshN = 0;
   function render() {
+    freshN = 0;
     drawTabs();
     cmap = GC.colorMap(ideas);
     var mine = ideas.filter(function (o) { return o.group === G && o.status !== 'deleted'; });
@@ -285,9 +287,11 @@
     var el = els[o.id];
     if (!el) {
       el = document.createElement('div');
-      el.className = 'note' + (!firstLoad && o.created > loadedAt - 5000 ? ' fresh' : '');
+      var isNew = !firstLoad && o.created > loadedAt - 5000;
+      el.className = 'note' + (isNew ? ' fresh' : '');
+      if (isNew) el.style.animationDelay = (freshN++ * 140) + 'ms';
       el.dataset.id = o.id;
-      el.addEventListener('animationend', function () { el.classList.remove('fresh'); });
+      el.addEventListener('animationend', function (e) { if (e.animationName === 'glow') { el.classList.remove('fresh'); el.style.animationDelay = ''; } });
       els[o.id] = el;
     }
     return el;

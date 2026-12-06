@@ -133,6 +133,14 @@
         var id = Math.random().toString(36).slice(2, 10);
         d.ideas.push({ id: id, group: Number(b.g), name: b.name || '', org: b.org || '', text: String(b.text).trim().slice(0, 300), color: b.color || 'y', status: 'inbox', x: null, y: null, zone: 'inbox', created: now, updated: now });
         return { ok: true, id: id, v: lsave(d) };
+      case 'addMany':
+        if (d.settings && d.settings.locked) return { error: 'locked' };
+        var list = (b.texts || []).map(function (t) { return String(t).trim().slice(0, 300); }).filter(Boolean);
+        if (!list.length) return { error: 'empty' };
+        list.forEach(function (t, i) {
+          d.ideas.push({ id: Math.random().toString(36).slice(2, 10), group: Number(b.g), name: b.name || '', org: b.org || '', text: t, color: 'y', status: 'inbox', x: null, y: null, zone: 'inbox', created: now + i, updated: now + i });
+        });
+        return { ok: true, count: list.length, v: lsave(d) };
       case 'setKey':
         if (d.key) return { error: 'exists' };
         d.key = b.key; lsave(d); return { ok: true, sheetUrl: '' };

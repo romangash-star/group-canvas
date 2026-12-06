@@ -130,6 +130,22 @@ function handle_(b) {
     return { ok: true, id: id, v: bump_() };
   }
 
+  if (a === 'addMany') { // כמה רעיונות של אותו משתתף בשליחה אחת
+    var g2 = Number(b.g), s2 = settings_();
+    var ng2 = s2 && s2.groups ? s2.groups.length : 5;
+    if (!(g2 >= 1 && g2 <= ng2)) return { error: 'group' };
+    if (s2 && s2.locked) return { error: 'locked' };
+    var texts = (b.texts || []).map(function (t) { return clean_(t, MAX_TEXT); }).filter(Boolean).slice(0, 40);
+    if (!texts.length) return { error: 'empty' };
+    var nm = clean_(b.name, 40), og = clean_(b.org, 60), t0 = Date.now();
+    var rowsN = texts.map(function (t, i) {
+      return [Utilities.getUuid().slice(0, 8), g2, nm, og, t, 'y', 'inbox', '', '', 'inbox', t0 + i, t0 + i];
+    });
+    var shA = sheet_(IDEAS);
+    shA.getRange(shA.getLastRow() + 1, 1, rowsN.length, HEAD.length).setValues(rowsN);
+    return { ok: true, count: rowsN.length, v: bump_() };
+  }
+
   if (a === 'setKey') {
     if (props_().getProperty('ADMIN_KEY')) return { error: 'exists' };
     var k = clean_(b.key, 80);
