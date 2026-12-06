@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>קנבס קבוצתי – מסך הקרנה</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <style>
   html, body { height: 100%; overflow: hidden; background: #e9edf2; }
   #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
@@ -74,8 +74,13 @@
   .note .by { font-size: .7em; color: rgba(0,0,0,.62); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .note.long { font-size: calc(var(--fs) * .84); }
   #inboxList .note { width: 100%; flex: none; }
-  #layer .note { position: absolute; width: calc(172px * var(--ns, 1)); font-size: calc(var(--fs) * var(--ns, 1)); rotate: var(--rot, 0deg); transition: width .3s, font-size .3s; }
-  #layer .note.long { font-size: calc(var(--fs) * var(--ns, 1) * .84); }
+  #layer .note { position: absolute; width: calc(172px * var(--ns, 1) * var(--us, 1)); font-size: calc(var(--fs) * var(--ns, 1) * var(--us, 1)); padding: calc(10px * var(--us, 1)) calc(11px * var(--us, 1)) calc(8px * var(--us, 1)); rotate: var(--rot, 0deg); transition: width .3s, font-size .3s; }
+  #layer .note.long { font-size: calc(var(--fs) * var(--ns, 1) * var(--us, 1) * .84); }
+  #sizer { display: flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+  #sizer button { border: 0 !important; width: 34px !important; height: 34px !important; font-size: 22px !important; font-weight: 700; line-height: 1; }
+  #sizer .lbl { min-width: 58px; text-align: center; font-size: 13px; font-weight: 800; color: var(--navy); line-height: 1.1; cursor: pointer; border-radius: 6px; padding: 2px 0; }
+  #sizer .lbl:hover { background: #eef2f7; }
+  #sizer .lbl small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); }
   .note.dragging { cursor: grabbing; box-shadow: 0 18px 36px rgba(0,0,0,.3); transform: scale(1.06); rotate: -2deg; z-index: 10; transition: none; }
   .note.fresh { animation: flyin .9s cubic-bezier(.2,.9,.3,1.25) both, glow 3.5s ease-out; }
   @keyframes flyin { 0% { transform: translateX(-330px) rotate(-14deg) scale(.85); opacity: 0; } 55% { opacity: 1; } 100% { transform: none; opacity: 1; } }
@@ -108,8 +113,7 @@
       <div id="groupnav"><button class="arr" id="gPrev" title="הקבוצה הקודמת (חץ ימינה)">›</button><div id="tabs"></div><button class="arr" id="gNext" title="הקבוצה הבאה (חץ שמאלה)">‹</button></div>
       <div id="tools">
         <button id="bQr" title="QR גדול לכל הקבוצות">▦</button>
-        <button id="bMinus" title="הקטנת טקסט">א-</button>
-        <button id="bPlus" title="הגדלת טקסט">א+</button>
+        <div id="sizer" title="גודל הפתקים על הקנבס (מקשים + ו-)"><button id="bMinus" title="פתקים קטנים יותר">−</button><div class="lbl" id="usLbl" title="חזרה לגודל רגיל"></div><button id="bPlus" title="פתקים גדולים יותר">+</button></div>
         <button id="bFull" title="מסך מלא">⛶</button>
         <button id="bAdmin" title="ניהול">⚙</button>
       </div>
@@ -133,8 +137,8 @@
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script>
 (function () {
   var $ = function (s) { return document.querySelector(s); };
@@ -160,6 +164,15 @@
   var fs = Number(localStorage.getItem('gc_fs')) || 18;
   function setFs(v) { fs = Math.max(13, Math.min(28, v)); stage.style.setProperty('--fs', fs + 'px'); localStorage.setItem('gc_fs', fs); }
   setFs(fs);
+  // גודל הפתקים על הקנבס – שליטה ידנית, מעל ההקטנה האוטומטית
+  var us = Number(localStorage.getItem('gc_us')) || 1;
+  function setUs(v) {
+    us = Math.round(Math.max(.45, Math.min(1.6, v)) * 100) / 100;
+    stage.style.setProperty('--us', us);
+    localStorage.setItem('gc_us', us);
+    $('#usLbl').innerHTML = Math.round(us * 100) + '%<small>גודל פתקים</small>';
+  }
+  setUs(us);
 
   function toast(msg) {
     var t = $('#toast'); t.textContent = msg; t.style.display = 'block';
@@ -455,8 +468,9 @@
   $('#big').onclick = function () { $('#big').classList.remove('on'); };
   $('#qrmini > .q').onclick = function () { showQr(false); };
   $('#bQr').onclick = function () { showQr(true); };
-  $('#bPlus').onclick = function () { setFs(fs + 1); };
-  $('#bMinus').onclick = function () { setFs(fs - 1); };
+  $('#bPlus').onclick = function () { setUs(us + .1); };
+  $('#bMinus').onclick = function () { setUs(us - .1); };
+  $('#usLbl').onclick = function () { setUs(1); };
   $('#bFull').onclick = function () { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
   $('#bAdmin').onclick = function () { window.open('admin.html' + (GC.Q.has('local') ? '?local' : ''), '_blank'); };
   addEventListener('keydown', function (e) {
@@ -465,6 +479,8 @@
     if (e.key === 'ArrowLeft' || e.key === 'PageDown') switchGroup(G + 1);
     if (e.key === 'ArrowRight' || e.key === 'PageUp') switchGroup(G - 1);
     if (e.key === 'q' || e.key === '/') showQr(false);
+    if (e.key === '+' || e.key === '=') setUs(us + .1);
+    if (e.key === '-' || e.key === '_') setUs(us - .1);
     if (e.key === 'Escape') $('#big').classList.remove('on');
   });
 
