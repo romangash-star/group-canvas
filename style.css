@@ -44,3 +44,5 @@ label { font-weight: 600; display: block; margin: 12px 0 5px; }
 
 /* כל הצורות מרובעות (בקשת רומן). המעגלים של הקנבס הם SVG ולא מושפעים */
 *, *::before, *::after { border-radius: 0 !important; }
+
+[hidden] { display: none !important; }

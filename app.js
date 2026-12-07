@@ -20,7 +20,10 @@
       { label: 'מעסיקים', sub: 'הייטק ומעסיקים נוספים' },
       { label: 'מגזר שלישי', sub: 'חברה אזרחית, פילנתרופיה' }
     ],
-    boxes: ['יוזמות / פיתוח פתרונות', 'מחשבות נוספות']
+    boxes: ['יוזמות / פיתוח פתרונות', 'מחשבות נוספות'],
+    stages: ['התחלנו', 'כתיבת פתקים', 'מיון על הקנבס', 'הצבעה', 'סיימנו'],
+    maxVotes: 5,
+    voteClosed: false
   };
 
   function merge(s) {
@@ -120,9 +123,14 @@
   function localGet(p) {
     var d = ldb();
     if (p.v && p.v === String(d.v)) return { v: String(d.v), same: true };
-    var g = Number(p.g || 0);
+    var g = Number(p.g || 0), counts = {}, voters = {}, mine = null;
+    (d.votes || []).forEach(function (v) {
+      if (v.ids.length) voters[v.group] = (voters[v.group] || 0) + 1;
+      v.ids.forEach(function (id) { counts[id] = (counts[id] || 0) + 1; });
+      if (p.voter && v.voter === p.voter && v.group === g) mine = v.ids;
+    });
     return {
-      v: String(d.v), settings: d.settings, hasKey: !!d.key,
+      v: String(d.v), settings: d.settings, hasKey: !!d.key, stages: d.stages || {}, votes: counts, voters: voters, mine: mine, logoVer: d.logoVer || '',
       ideas: d.ideas.filter(function (o) { return (!g || o.group === g) && (p.all === '1' || o.status !== 'deleted'); })
     };
   }
@@ -144,6 +152,15 @@
           d.ideas.push({ id: Math.random().toString(36).slice(2, 10), group: Number(b.g), name: b.name || '', org: b.org || '', text: t, color: 'y', status: 'inbox', x: null, y: null, zone: 'inbox', created: now + i, updated: now + i });
         });
         return { ok: true, count: list.length, v: lsave(d) };
+      case 'vote':
+        var S0 = d.settings || {}, gv = Number(b.g);
+        if (S0.voteClosed) return { error: 'closed' };
+        var allowed = d.ideas.filter(function (x) { return x.group === gv && x.status === 'placed' && String(x.zone).charAt(0) === 'c'; }).map(function (x) { return x.id; });
+        var ids = (b.ids || []).filter(function (x, i, a) { return allowed.indexOf(x) >= 0 && a.indexOf(x) === i; });
+        if (ids.length > (Number(S0.maxVotes) || 5)) return { error: 'max' };
+        d.votes = (d.votes || []).filter(function (v) { return !(v.voter === b.voter && v.group === gv); });
+        d.votes.push({ voter: b.voter, group: gv, ids: ids });
+        return { ok: true, count: ids.length, v: lsave(d) };
       case 'setKey':
         if (d.key) return { error: 'exists' };
         d.key = b.key; lsave(d); return { ok: true, sheetUrl: '' };
@@ -168,12 +185,18 @@
       case 'restore': if (o) { o.status = 'inbox'; o.x = o.y = null; o.zone = 'inbox'; } break;
       case 'purge': d.ideas = d.ideas.filter(function (x) { return x.status !== 'deleted'; }); break;
       case 'settings': d.settings = b.settings; break;
+      case 'stage':
+        d.stages = d.stages || {};
+        if (b.stage == null || b.stage === '') delete d.stages[b.g]; else d.stages[b.g] = { i: Number(b.stage), t: now };
+        break;
+      case 'logo': d.logo = b.data || ''; d.logoVer = b.data ? String(now) : ''; break;
+      case 'clearVotes': d.votes = (d.votes || []).filter(function (v) { return b.g && v.group !== Number(b.g); }); break;
       case 'snapshot': return { ok: true, url: '' };
       case 'summary': return { ok: true, sheetUrl: '' };
       case 'reset':
         var label = b.label || new Date().toLocaleString('he-IL');
         d.ideas.forEach(function (x) { x.session = label; d.archive.push(x); });
-        d.ideas = []; break;
+        d.ideas = []; d.votes = []; d.stages = {}; break;
       case 'import':
         d.ideas = b.ideas || [];
         if (b.settings) d.settings = b.settings; break;
@@ -184,7 +207,7 @@
 
   /* ---- תקשורת ---- */
   function get(params) {
-    if (LOCAL) return Promise.resolve(localGet(params));
+    if (LOCAL) return Promise.resolve(params.action === 'logo' ? { data: ldb().logo || '' } : localGet(params));
     var u = API + '?' + new URLSearchParams(Object.assign({ action: 'state', t: Date.now() }, params)).toString();
     return fetch(u).then(function (r) { return r.json(); });
   }
@@ -205,6 +228,31 @@
 
   function baseUrl() { return location.href.replace(/[^/]*([?#].*)?$/, ''); }
   function joinUrl(g) { return baseUrl() + 'join.html?g=' + g + (LOCAL && Q.has('local') ? '&local' : ''); }
+  function voteUrl(g) { return baseUrl() + 'vote.html?g=' + g + (LOCAL && Q.has('local') ? '&local' : ''); }
+  /** פתק שאפשר להצביע לו: על אחד העיגולים */
+  function votable(o) { return o.status === 'placed' && String(o.zone || '').charAt(0) === 'c'; }
+
+  /** לוגו מותאם: נטען רק כשהגרסה משתנה ונשמר בדפדפן */
+  var logoCache = { ver: null, data: '' };
+  function applyLogo(ver, imgs, fallback) {
+    ver = ver || '';
+    if (ver === logoCache.ver) return paintLogo(imgs, fallback);
+    logoCache.ver = ver;
+    if (!ver) { logoCache.data = ''; return paintLogo(imgs, fallback); }
+    var key = 'gc_logo_' + ver, saved = localStorage.getItem(key);
+    if (saved) { logoCache.data = saved; return paintLogo(imgs, fallback); }
+    get({ action: 'logo' }).then(function (r) {
+      logoCache.data = r && r.data || '';
+      try { localStorage.setItem(key, logoCache.data); } catch (e) { }
+      paintLogo(imgs, fallback);
+    });
+  }
+  function paintLogo(imgs, fallback) {
+    imgs.forEach(function (img, i) {
+      if (logoCache.data) { img.src = i === 0 ? logoCache.data : ''; img.hidden = i !== 0; }
+      else { img.src = fallback[i]; img.hidden = false; }
+    });
+  }
 
   /** QR כ-SVG (ספריית qrcode-generator) */
   function qrSvg(text, cell) {
@@ -218,6 +266,6 @@
     LOCAL: LOCAL, API: API, Q: Q, DEFAULTS: DEFAULTS, merge: merge,
     W: W, H: H, NOTE_W: NOTE_W, GEO: GEO, zoneAt: zoneAt, zoneName: zoneName, ZONE_ORDER: ZONE_ORDER,
     COLORS: COLORS, PALETTE: PALETTE, colorMap: colorMap, get: get, post: post, getKey: getKey, setKey: setKey, esc: esc,
-    baseUrl: baseUrl, joinUrl: joinUrl, qrSvg: qrSvg
+    baseUrl: baseUrl, joinUrl: joinUrl, voteUrl: voteUrl, votable: votable, applyLogo: applyLogo, qrSvg: qrSvg
   };
 })();

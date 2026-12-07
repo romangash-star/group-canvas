@@ -3,7 +3,7 @@
  * הגיליון הוא גם מסד הנתונים וגם הגיבוי: כל רעיון הוא שורה בלשונית "ideas".
  */
 var HEAD = ['id', 'group', 'name', 'org', 'text', 'color', 'status', 'x', 'y', 'zone', 'created', 'updated'];
-var IDEAS = 'ideas', ARCHIVE = 'archive', SUMMARY = 'סיכום';
+var IDEAS = 'ideas', ARCHIVE = 'archive', SUMMARY = 'סיכום', VOTES = 'votes', CONFIG = 'config';
 var MAX_TEXT = 300;
 
 function props_() { return PropertiesService.getScriptProperties(); }
@@ -13,7 +13,9 @@ function sheet_(name) {
   var ss = ss_(), sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
-    var head = name === ARCHIVE ? ['session', 'archived'].concat(HEAD) : HEAD;
+    var head = name === ARCHIVE ? ['session', 'archived'].concat(HEAD)
+      : name === VOTES ? ['voter', 'group', 'ids', 'time']
+      : name === CONFIG ? ['key', 'value'] : HEAD;
     sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
     sh.setFrozenRows(1);
     sh.setRightToLeft(true);
@@ -64,9 +66,47 @@ function setCells_(row, obj) {
   sh.getRange(row, HEAD.indexOf('updated') + 1).setValue(Date.now());
 }
 
+/* הגדרות, לוגו ושלבים נשמרים בלשונית config (תא מכיל עד 50,000 תווים, יותר ממאפייני הסקריפט) */
+var CFG_ = null; // קריאה אחת של הלשונית בכל הרצה
+function cfgGet_(k) {
+  if (!CFG_) {
+    CFG_ = {};
+    var sh = sheet_(CONFIG), n = sh.getLastRow() - 1;
+    if (n > 0) sh.getRange(2, 1, n, 2).getValues().forEach(function (r) { if (r[0] !== '') CFG_[r[0]] = String(r[1]); });
+  }
+  return k in CFG_ ? CFG_[k] : null;
+}
+function cfgSet_(k, v) {
+  if (CFG_) CFG_[k] = String(v);
+  var sh = sheet_(CONFIG), n = sh.getLastRow() - 1;
+  if (n > 0) {
+    var keys = sh.getRange(2, 1, n, 1).getValues();
+    for (var i = 0; i < keys.length; i++) if (keys[i][0] === k) { sh.getRange(i + 2, 2).setValue(v); return; }
+  }
+  sh.getRange(sh.getLastRow() + 1, 1, 1, 2).setValues([[k, v]]);
+}
 function settings_() {
-  var s = props_().getProperty('SETTINGS');
+  var s = cfgGet_('settings') || props_().getProperty('SETTINGS');
   return s ? JSON.parse(s) : null;
+}
+function stages_() { var s = cfgGet_('stages'); return s ? JSON.parse(s) : {}; }
+function ngroups_(s) { return s && s.groups ? s.groups.length : 5; }
+
+function votesRows_() {
+  var sh = sheet_(VOTES), n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, 4).getValues().filter(function (r) { return r[0] !== ''; }).map(function (r) {
+    var ids = []; try { ids = JSON.parse(r[2]); } catch (e) { }
+    return { voter: String(r[0]), group: Number(r[1]), ids: ids };
+  });
+}
+function voteCounts_() {
+  var c = {}, voters = {};
+  votesRows_().forEach(function (v) {
+    if (v.ids.length) voters[v.group] = (voters[v.group] || 0) + 1;
+    v.ids.forEach(function (id) { c[id] = (c[id] || 0) + 1; });
+  });
+  return { counts: c, voters: voters };
 }
 
 function isAdmin_(key) {
@@ -90,8 +130,14 @@ function doGet(e) {
       var ideas = rows_().filter(function (o) {
         return (!g || o.group === g) && (all || o.status !== 'deleted');
       });
-      return json_({ v: v, settings: settings_(), ideas: ideas, hasKey: !!props_().getProperty('ADMIN_KEY') });
+      var vc = voteCounts_(), mine = null;
+      if (p.voter) {
+        votesRows_().forEach(function (r) { if (r.voter === p.voter && r.group === g) mine = r.ids; });
+      }
+      return json_({ v: v, settings: settings_(), ideas: ideas, stages: stages_(), votes: vc.counts, voters: vc.voters, mine: mine,
+        logoVer: cfgGet_('logoVer') || '', hasKey: !!props_().getProperty('ADMIN_KEY') });
     }
+    if (p.action === 'logo') return json_({ data: cfgGet_('logo') || '' });
     return json_({ ok: true, name: 'group-canvas' });
   } catch (err) {
     return json_({ error: String(err) });
@@ -120,7 +166,7 @@ function handle_(b) {
     var text = clean_(b.text, MAX_TEXT);
     var g = Number(b.g);
     var s = settings_();
-    var ng = s && s.groups ? s.groups.length : 5;
+    var ng = ngroups_(s);
     if (!text) return { error: 'empty' };
     if (!(g >= 1 && g <= ng)) return { error: 'group' };
     if (s && s.locked) return { error: 'locked' };
@@ -144,6 +190,31 @@ function handle_(b) {
     var shA = sheet_(IDEAS);
     shA.getRange(shA.getLastRow() + 1, 1, rowsN.length, HEAD.length).setValues(rowsN);
     return { ok: true, count: rowsN.length, v: bump_() };
+  }
+
+  if (a === 'vote') { // הצבעה: עד maxVotes פתקים שנמצאים על העיגולים
+    var gv = Number(b.g), sv = settings_() || {};
+    if (!(gv >= 1 && gv <= ngroups_(sv))) return { error: 'group' };
+    if (sv.voteClosed) return { error: 'closed' };
+    var voter = clean_(b.voter, 40);
+    if (voter.length < 6) return { error: 'voter' };
+    var max = Number(sv.maxVotes) || 5;
+    var allowed = {};
+    rows_().forEach(function (o) {
+      if (o.group === gv && o.status === 'placed' && String(o.zone).charAt(0) === 'c') allowed[o.id] = 1;
+    });
+    var ids = [];
+    (b.ids || []).forEach(function (id) { id = String(id); if (allowed[id] && ids.indexOf(id) < 0) ids.push(id); });
+    if (ids.length > max) return { error: 'max' };
+    var shv = sheet_(VOTES), nv = shv.getLastRow() - 1, row = -1;
+    if (nv > 0) {
+      var vs = shv.getRange(2, 1, nv, 2).getValues();
+      for (var i = 0; i < vs.length; i++) if (String(vs[i][0]) === voter && Number(vs[i][1]) === gv) { row = i + 2; break; }
+    }
+    var vals = [[voter, gv, JSON.stringify(ids), Date.now()]];
+    if (row > 0) shv.getRange(row, 1, 1, 4).setValues(vals);
+    else shv.getRange(shv.getLastRow() + 1, 1, 1, 4).setValues(vals);
+    return { ok: true, count: ids.length, v: bump_() };
   }
 
   if (a === 'setKey') {
@@ -201,7 +272,31 @@ function handle_(b) {
   }
 
   if (a === 'settings') {
-    props_().setProperty('SETTINGS', JSON.stringify(b.settings));
+    cfgSet_('settings', JSON.stringify(b.settings));
+    return { ok: true, v: bump_() };
+  }
+
+  if (a === 'stage') { // סימון שלב של קבוצה, למנחים בשאר הקבוצות
+    var st = stages_(), gs = Number(b.g);
+    if (b.stage == null || b.stage === '') delete st[gs];
+    else st[gs] = { i: Number(b.stage), t: Date.now() };
+    cfgSet_('stages', JSON.stringify(st));
+    return { ok: true, v: bump_() };
+  }
+
+  if (a === 'logo') { // לוגו מותאם (data URL קטן); ריק = חזרה ללוגואים הקבועים
+    var data = String(b.data || '');
+    if (data && (data.indexOf('data:image/') !== 0 || data.length > 48000)) return { error: 'logo' };
+    cfgSet_('logo', data);
+    cfgSet_('logoVer', data ? String(Date.now()) : '');
+    return { ok: true, v: bump_() };
+  }
+
+  if (a === 'clearVotes') {
+    var shc = sheet_(VOTES), gc = Number(b.g || 0), rowsC = votesRows_();
+    if (shc.getLastRow() > 1) shc.getRange(2, 1, shc.getLastRow() - 1, 4).clearContent();
+    var keep = rowsC.filter(function (r) { return gc && r.group !== gc; });
+    if (keep.length) shc.getRange(2, 1, keep.length, 4).setValues(keep.map(function (r) { return [r.voter, r.group, JSON.stringify(r.ids), '']; }));
     return { ok: true, v: bump_() };
   }
 
@@ -226,6 +321,9 @@ function handle_(b) {
       var shi = sheet_(IDEAS);
       shi.getRange(2, 1, shi.getLastRow() - 1, HEAD.length).clearContent();
     }
+    var shvr = sheet_(VOTES);
+    if (shvr.getLastRow() > 1) shvr.getRange(2, 1, shvr.getLastRow() - 1, 4).clearContent();
+    cfgSet_('stages', '{}');
     return { ok: true, backup: url, v: bump_() };
   }
 
@@ -238,7 +336,7 @@ function handle_(b) {
         return HEAD.map(function (h) { return o[h] == null ? '' : o[h]; });
       }));
     }
-    if (b.settings) props_().setProperty('SETTINGS', JSON.stringify(b.settings));
+    if (b.settings) cfgSet_('settings', JSON.stringify(b.settings));
     return { ok: true, v: bump_() };
   }
 
@@ -254,8 +352,8 @@ function snapshot_(label) {
 function writeSummary_(rows) {
   var ss = ss_(), sh = ss.getSheetByName(SUMMARY);
   if (sh) sh.clear(); else { sh = ss.insertSheet(SUMMARY); sh.setRightToLeft(true); }
-  var head = ['קבוצה', 'אזור', 'רעיון', 'שם', 'מאיפה'];
-  var data = [head].concat(rows.map(function (r) { return [r.group, r.zone, r.text, r.name, r.org]; }));
+  var head = ['קבוצה', 'אזור', 'רעיון', 'שם', 'מאיפה', 'קולות'];
+  var data = [head].concat(rows.map(function (r) { return [r.group, r.zone, r.text, r.name, r.org, r.votes || 0]; }));
   sh.getRange(1, 1, data.length, head.length).setValues(data);
   sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
   sh.setFrozenRows(1);
@@ -267,6 +365,8 @@ function writeSummary_(rows) {
 function setup() {
   sheet_(IDEAS);
   sheet_(ARCHIVE);
+  sheet_(VOTES);
+  sheet_(CONFIG);
   DriveApp.getRootFolder();
   Logger.log('מוכן: ' + ss_().getUrl());
 }

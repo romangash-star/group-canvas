@@ -5,10 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>קנבס קבוצתי – ניהול</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
   header { background: var(--brand-bg); color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; border-bottom: 3px solid var(--gold); }
   header .logo { height: 40px; }
+  header .logo.custom { background: #fff; padding: 4px 8px; }
+  .rank { list-style: none; padding: 0; margin: 8px 0 0; }
+  .rank li { display: flex; gap: 12px; align-items: center; padding: 7px 10px; border-bottom: 1px solid #eef1f4; }
+  .rank li .c { flex: none; min-width: 40px; text-align: center; font-size: 20px; font-weight: 800; color: var(--navy); }
+  .rank li:first-child .c { color: #9a7a14; }
+  .rank li small { color: var(--muted); }
+  .vg { background: #fff; border: 1px solid var(--line); padding: 14px 18px; margin-bottom: 14px; }
+  .vg h3 { margin: 0; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .vg h3 .muted { font-size: 14px; font-weight: 400; }
+  .vg h3 .stg { font-size: 13px; font-weight: 700; color: #7a6312; background: #f6f0d8; padding: 2px 8px; }
+  #logoPrev { height: 60px; background: #fff; border: 1px solid var(--line); padding: 6px 10px; display: block; margin: 8px 0; }
+  #stStages { width: 100%; }
   header h1 { margin: 0; font-size: 22px; }
   header h1 small { display: block; font-size: 13px; color: var(--gold); font-weight: 700; }
   nav { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -95,6 +107,7 @@
   <nav id="nav" hidden>
     <button data-s="ideas" class="on">רעיונות</button>
     <button data-s="summary">סיכום</button>
+    <button data-s="votes">הצבעה</button>
     <button data-s="qr">QR וקישורים</button>
     <button data-s="settings">הגדרות</button>
     <button data-s="backup">גיבוי</button>
@@ -143,11 +156,22 @@
     <div id="sumOut"></div>
   </section>
 
+  <!-- הצבעה -->
+  <section id="s-votes">
+    <h2>הצבעה ושלבים</h2>
+    <p class="muted">אחרי שהפתקים מוקמו, המשתתפים סורקים QR הצבעה ובוחרים עד <span id="vMax">5</span> רעיונות מאלה שעל העיגולים. במסך ההקרנה: 🗳 מחליף את ה-QR להצבעה, 🏆 מציג את הקולות על הפתקים (לחיצה כפולה או מקש t: דירוג).</p>
+    <div class="bar"><span id="vState"></span><button class="btn small" id="vToggle"></button>
+      <span style="margin-inline-start:auto"></span>
+      <button class="btn small" id="vPrint">הדפסת QR להצבעה</button>
+      <button class="btn small danger" id="vClear">איפוס כל הקולות</button></div>
+    <div id="vOut"></div>
+  </section>
+
   <!-- QR -->
   <section id="s-qr">
     <h2>QR וקישורים</h2>
     <p class="muted">כל קבוצה סורקת את ה-QR שלה. אפשר להדפיס את העמוד ולהניח כרטיס על כל שולחן.</p>
-    <div class="bar noprint"><button class="btn small" onclick="print()">הדפסת הכרטיסים</button></div>
+    <div class="bar noprint"><select id="qrKind"><option value="join">QR לכתיבת רעיונות</option><option value="vote">QR להצבעה</option></select><button class="btn small" onclick="print()">הדפסת הכרטיסים</button></div>
     <div class="qrcards" id="qrcards"></div>
   </section>
 
@@ -170,6 +194,23 @@
         <label style="margin:0 12px 0 0">כותרת לשאלה</label><input type="text" id="stHmw" style="width:260px">
         <button class="btn small" id="sameQ">אותה שאלה לכל הקבוצות</button></div>
       <div id="stGroups"></div>
+    </div>
+    <div class="card">
+      <h3>הצבעה ושלבים</h3>
+      <div class="grid2">
+        <div><label>כמה רעיונות כל משתתף יכול לבחור</label><input type="number" id="stMax" min="1" max="20" style="width:100px"></div>
+        <div><label class="check" style="margin-top:30px"><input type="checkbox" id="stVoteClosed"> לסגור את ההצבעה</label></div>
+      </div>
+      <label>השלבים שהמנחה מסמן במסך ההקרנה (שלב בכל שורה)</label>
+      <textarea id="stStages" rows="5"></textarea>
+      <p class="muted">המנחה מסמן את השלב בתחתית "רעיונות חדשים", והוא מופיע בקטן מתחת לשם הקבוצה למעלה – כך שאר המנחים רואים איפה כל קבוצה נמצאת.</p>
+    </div>
+    <div class="card">
+      <h3>הלוגו בראש המסך</h3>
+      <p class="muted">לאירוע אחר אפשר להעלות לוגו משלו (PNG או JPG, רצוי רקע שקוף). הוא יחליף את הלוגואים מימין במסך ההקרנה, בטופס ובהצבעה. הלוגו נשמר מיד, בלי כפתור השמירה.</p>
+      <img id="logoPrev" src="assets/logos-partners-dark.png" alt="הלוגו הנוכחי">
+      <div class="bar"><label class="btn" style="margin:0;font-weight:600">העלאת לוגו… <input type="file" id="logoFile" accept="image/*" hidden></label>
+        <button class="btn" id="logoReset">חזרה ללוגואים המקוריים</button><span id="logoMsg"></span></div>
     </div>
     <div class="card">
       <h3>המעגלים והתיבות</h3>
@@ -207,12 +248,13 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="config.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="config.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script>
 (function () {
   var $ = function (s) { return document.querySelector(s); };
   var S = GC.merge(null), raw = null, ideas = [], ver = '', sheetUrl = '';
+  var votes = {}, voters = {}, stages = {}, logoVer = '';
   var L = GC.Q.has('local') ? '?local' : '';
   $('#boardLink').href = 'board.html' + L;
 
@@ -258,6 +300,8 @@
     history.replaceState(null, '', L + '#' + id);
     if (id === 'summary') summary();
     if (id === 'qr') qr();
+    if (id === 'votes') votesView();
+    if (id === 'settings') paintLogoPrev();
   }
   $('#nav').onclick = function (e) { var b = e.target.closest('button'); if (b) show(b.dataset.s); };
 
@@ -266,6 +310,10 @@
     return GC.get({ g: 0, all: '1', v: force ? '' : ver }).then(function (r) {
       if (!r || r.error || r.same) return;
       ver = r.v; raw = r.settings; S = GC.merge(r.settings); ideas = r.ideas;
+      votes = r.votes || {}; voters = r.voters || {}; stages = r.stages || {};
+      GC.applyLogo(r.logoVer, [$('header .logo')], ['assets/logo-haiaatech.png']);
+      $('header .logo').classList.toggle('custom', !!r.logoVer); logoVer = r.logoVer || '';
+      if ($('#s-votes').classList.contains('on')) votesView();
       $('#live').textContent = ideas.filter(function (o) { return o.status !== 'deleted'; }).length + ' רעיונות';
       fillFilters(); table();
       if ($('#s-summary').classList.contains('on')) summary();
@@ -366,7 +414,8 @@
         (g.zones.length ? g.zones.map(function (z) {
           return '<h4>' + GC.esc(z.name) + ' (' + z.items.length + ')</h4><ul>' + z.items.map(function (o) {
             var by = [o.name, o.org].filter(Boolean).join(', ');
-            return '<li>' + GC.esc(o.text) + (names && by ? ' <small>– ' + GC.esc(by) + '</small>' : '') + '</li>';
+            var vc = votes[o.id] ? ' <b>(' + votes[o.id] + ' קולות)</b>' : '';
+            return '<li>' + GC.esc(o.text) + vc + (names && by ? ' <small>– ' + GC.esc(by) + '</small>' : '') + '</li>';
           }).join('') + '</ul>';
         }).join('') : '<p class="muted">אין רעיונות</p>') + '</div>';
     }).join('') + (Object.keys(orgs).length ? '<div class="g"><h3>ארגונים שהשתתפו</h3><p>' + Object.keys(orgs).sort().map(function (o) { return GC.esc(o) + ' (' + orgs[o] + ')'; }).join(' · ') + '</p></div>' : '');
@@ -389,13 +438,13 @@
   };
   function rowsForExport() {
     return ideas.filter(function (o) { return o.status !== 'deleted'; }).sort(function (a, b) { return a.group - b.group; }).map(function (o) {
-      return { group: S.groups[o.group - 1] ? S.groups[o.group - 1].name : o.group, zone: GC.zoneName(o.status === 'placed' ? o.zone : 'inbox', S), text: o.text, name: o.name, org: o.org, time: new Date(o.created).toLocaleString('he-IL') };
+      return { group: S.groups[o.group - 1] ? S.groups[o.group - 1].name : o.group, zone: GC.zoneName(o.status === 'placed' ? o.zone : 'inbox', S), text: o.text, name: o.name, org: o.org, votes: votes[o.id] || 0, time: new Date(o.created).toLocaleString('he-IL') };
     });
   }
   $('#sCsv').onclick = function () {
     var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
-    var lines = [['קבוצה', 'אזור', 'רעיון', 'שם', 'מאיפה', 'זמן'].map(q).join(',')].concat(rowsForExport().map(function (r) {
-      return [r.group, r.zone, r.text, r.name, r.org, r.time].map(q).join(',');
+    var lines = [['קבוצה', 'אזור', 'רעיון', 'שם', 'מאיפה', 'קולות', 'זמן'].map(q).join(',')].concat(rowsForExport().map(function (r) {
+      return [r.group, r.zone, r.text, r.name, r.org, r.votes, r.time].map(q).join(',');
     }));
     download('רעיונות קנבס ' + stamp() + '.csv', '﻿' + lines.join('\r\n'), 'text/csv');
   };
@@ -414,11 +463,86 @@
   /* ---------- QR ---------- */
   function qr() {
     $('#qrcards').innerHTML = S.groups.map(function (g, i) {
-      var n = i + 1, u = GC.joinUrl(n);
-      return '<div class="qrcard">' + GC.qrSvg(u, 5) + '<h3>' + GC.esc(g.name) + '</h3><div class="muted">סרקו והוסיפו רעיון</div><div class="url">' + GC.esc(u) + '</div>' +
-        '<div class="links noprint"><a class="btn small" target="_blank" href="' + GC.esc(u) + '">טופס</a><a class="btn small" target="_blank" href="board.html?g=' + n + (L ? '&local' : '') + '">מסך</a></div></div>';
+      var n = i + 1, isVote = $('#qrKind').value === 'vote', u = isVote ? GC.voteUrl(n) : GC.joinUrl(n);
+      return '<div class="qrcard">' + GC.qrSvg(u, 5) + '<h3>' + GC.esc(g.name) + '</h3><div class="muted">' + (isVote ? 'סרקו והצביעו לרעיונות הטובים ביותר' : 'סרקו והוסיפו רעיון') + '</div><div class="url">' + GC.esc(u) + '</div>' +
+        '<div class="links noprint"><a class="btn small" target="_blank" href="' + GC.esc(GC.joinUrl(n)) + '">טופס</a><a class="btn small" target="_blank" href="' + GC.esc(GC.voteUrl(n)) + '">הצבעה</a><a class="btn small" target="_blank" href="board.html?g=' + n + (L ? '&local' : '') + '">מסך</a></div></div>';
     }).join('');
   }
+  $('#qrKind').onchange = qr;
+
+  /* ---------- הצבעה ---------- */
+  function saveSettings(patch) {
+    var ns = JSON.parse(JSON.stringify(raw || GC.merge(null)));
+    Object.keys(patch).forEach(function (k) { ns[k] = patch[k]; });
+    return api({ action: 'settings', settings: ns });
+  }
+  function votesView() {
+    $('#vMax').textContent = Number(S.maxVotes) || 5;
+    $('#vState').innerHTML = S.voteClosed ? '<b style="color:var(--danger,#b3261e)">ההצבעה סגורה</b>' : '<b class="ok">ההצבעה פתוחה</b>';
+    $('#vToggle').textContent = S.voteClosed ? 'פתיחת ההצבעה' : 'סגירת ההצבעה';
+    $('#vOut').innerHTML = S.groups.map(function (g, i) {
+      var n = i + 1, st = stages[n] || stages[String(n)];
+      var stName = st && st.i !== '' && st.i != null ? S.stages[Number(st.i)] : '';
+      var list = ideas.filter(function (o) { return o.group === n && GC.votable(o); })
+        .sort(function (a, b) { return (votes[b.id] || 0) - (votes[a.id] || 0); });
+      return '<div class="vg"><h3>' + GC.esc(g.name) + ' <span class="muted">' + (voters[n] || 0) + ' הצביעו · ' + list.length + ' רעיונות על העיגולים</span>' +
+        (stName ? '<span class="stg">שלב: ' + GC.esc(stName) + '</span>' : '') +
+        '<span style="margin-inline-start:auto"></span><a class="btn small" target="_blank" href="' + GC.esc(GC.voteUrl(n)) + '">עמוד ההצבעה</a>' +
+        '<button class="btn small" data-clear="' + n + '">איפוס הקולות של הקבוצה</button></h3>' +
+        (list.length ? '<ol class="rank">' + list.map(function (o) {
+          return '<li><span class="c">' + (votes[o.id] || 0) + '</span><span>' + GC.esc(o.text) + ' <small>· ' + GC.esc(GC.zoneName(o.zone, S)) + (o.name ? ' · ' + GC.esc(o.name) : '') + '</small></span></li>';
+        }).join('') + '</ol>' : '<p class="muted">עוד אין פתקים על העיגולים.</p>') + '</div>';
+    }).join('');
+  }
+  $('#vToggle').onclick = function () { var want = !S.voteClosed; $('#stVoteClosed').checked = want; S.voteClosed = want; votesView(); saveSettings({ voteClosed: want }); };
+  $('#vClear').onclick = function () { if (confirm('לאפס את כל הקולות בכל הקבוצות?')) api({ action: 'clearVotes' }); };
+  $('#vOut').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-clear]'); if (!b) return;
+    if (confirm('לאפס את הקולות של ' + S.groups[b.dataset.clear - 1].name + '?')) api({ action: 'clearVotes', g: Number(b.dataset.clear) });
+  });
+  $('#vPrint').onclick = function () { $('#qrKind').value = 'vote'; show('qr'); setTimeout(print, 300); };
+
+  /* ---------- לוגו ---------- */
+  function paintLogoPrev() {
+    var img = $('#logoPrev'), src = $('header .logo').classList.contains('custom') ? $('header .logo').src : 'assets/logos-partners-dark.png';
+    img.src = src;
+  }
+  function shrinkImage(file) {
+    return new Promise(function (ok, bad) {
+      var im = new Image();
+      im.onload = function () {
+        var tries = [[140, 'image/png'], [120, 'image/webp', .9], [100, 'image/webp', .8], [80, 'image/webp', .7], [64, 'image/jpeg', .8]];
+        for (var t = 0; t < tries.length; t++) {
+          var h = Math.min(tries[t][0], im.naturalHeight), w = Math.round(im.naturalWidth * h / im.naturalHeight);
+          if (w > 900) { w = 900; h = Math.round(im.naturalHeight * w / im.naturalWidth); }
+          var c = document.createElement('canvas'); c.width = w; c.height = h;
+          var x = c.getContext('2d');
+          if (tries[t][1] === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); }
+          x.drawImage(im, 0, 0, w, h);
+          var d = c.toDataURL(tries[t][1], tries[t][2]);
+          if (d.indexOf('data:' + tries[t][1]) === 0 && d.length <= 48000) return ok(d);
+        }
+        bad('big');
+      };
+      im.onerror = function () { bad('img'); };
+      im.src = URL.createObjectURL(file);
+    });
+  }
+  $('#logoFile').onchange = function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    $('#logoMsg').textContent = 'מעלה…';
+    shrinkImage(f).then(function (d) {
+      return api({ action: 'logo', data: d }).then(function (r) {
+        if (r.ok) { $('#logoMsg').innerHTML = '<span class="ok">הלוגו הוחלף ✓</span>'; $('#logoPrev').src = d; }
+        else $('#logoMsg').textContent = '';
+      });
+    }).catch(function () { $('#logoMsg').textContent = 'לא הצלחתי לקרוא את התמונה. נסו קובץ PNG או JPG אחר.'; });
+    e.target.value = '';
+  };
+  $('#logoReset').onclick = function () {
+    if (!confirm('לחזור ללוגואים המקוריים?')) return;
+    api({ action: 'logo', data: '' }).then(function (r) { if (r.ok) { $('#logoMsg').innerHTML = '<span class="ok">חזרנו ללוגואים המקוריים ✓</span>'; $('#logoPrev').src = 'assets/logos-partners-dark.png'; } });
+  };
 
   /* ---------- הגדרות ---------- */
   function fillSettings() {
@@ -426,13 +550,15 @@
     $('#stKicker').value = S.eventKicker || ''; $('#stEvent').value = S.eventTitle || '';
     $('#stLocked').checked = !!S.locked; $('#stNames').checked = S.showNames !== false;
     $('#stHmw').value = S.hmwLabel;
-    $('#stN').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<option' + (n === S.groups.length ? ' selected' : '') + '>' + n + '</option>'; }).join('');
+    $('#stN').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (n) { return '<option' + (n === S.groups.length ? ' selected' : '') + '>' + n + '</option>'; }).join('');
     drawGroups(S.groups);
     $('#stCircles').innerHTML = S.circles.map(function (c, i) {
       return '<div><label>מעגל ' + ['עליון', 'שמאלי', 'ימני'][i] + '</label><input type="text" data-c="' + i + '" data-k="label" value="' + GC.esc(c.label) + '">' +
         '<input type="text" data-c="' + i + '" data-k="sub" placeholder="שורת הסבר (לא חובה)" style="margin-top:6px" value="' + GC.esc(c.sub) + '"></div>';
     }).join('');
     $('#stBox0').value = S.boxes[0]; $('#stBox1').value = S.boxes[1];
+    $('#stMax').value = Number(S.maxVotes) || 5; $('#stVoteClosed').checked = !!S.voteClosed;
+    $('#stStages').value = (S.stages || []).join('\n');
   }
   function drawGroups(gs) {
     $('#stGroups').innerHTML = gs.map(function (g, i) {
@@ -467,8 +593,11 @@
       eventKicker: $('#stKicker').value.trim(), eventTitle: $('#stEvent').value.trim(),
       locked: $('#stLocked').checked, showNames: $('#stNames').checked,
       hmwLabel: $('#stHmw').value.trim(), groups: gs, circles: circles,
-      boxes: [$('#stBox0').value.trim(), $('#stBox1').value.trim()]
+      boxes: [$('#stBox0').value.trim(), $('#stBox1').value.trim()],
+      maxVotes: Math.max(1, Math.min(20, Number($('#stMax').value) || 5)), voteClosed: $('#stVoteClosed').checked,
+      stages: $('#stStages').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 12)
     };
+    if (!ns.stages.length) ns.stages = GC.DEFAULTS.stages.slice();
     api({ action: 'settings', settings: ns }).then(function (r) {
       if (r.ok) { $('#stMsg').innerHTML = '<span class="ok">נשמר ✓ המסך יתעדכן תוך כמה שניות</span>'; setTimeout(function () { $('#stMsg').textContent = ''; }, 4000); }
     });
@@ -513,10 +642,11 @@
   var BOARD = function () { return '<a href="board.html' + L + '" target="_blank">מסך ההקרנה</a>'; };
   var TOUR = [
     { s: null, t: 'שלום וופא, ברוכה הבאה!', h: '<p>זו מערכת הניהול של הקנבס הקבוצתי. בכמה צעדים קצרים נעבור על מה שצריך לפני המפגש ובמהלכו.</p><p>אפשר לפתוח את המדריך שוב בכל רגע מהכפתור "? מדריך" למעלה.</p>' },
-    { s: 'settings', t: 'לפני המפגש: השאלות של הקבוצות', h: '<p>בלשונית <b>הגדרות</b> כותבים לכל קבוצה (1–5) את השאלה שלה, ולוחצים <b>שמירת ההגדרות</b>. השאלה מופיעה במסך ההקרנה ובטופס בנייד.</p><p>כאן גם אפשר לשנות את שמות המעגלים והתיבות, ולסגור זמנית את ההוספה.</p>' },
+    { s: 'settings', t: 'לפני המפגש: השאלות של הקבוצות', h: '<p>בלשונית <b>הגדרות</b> כותבים לכל קבוצה את השאלה שלה (אפשר גם להוסיף קבוצות, עד 15), ולוחצים <b>שמירת ההגדרות</b>. השאלה מופיעה במסך ההקרנה ובטופס בנייד.</p><p>כאן גם אפשר לשנות את שמות המעגלים והתיבות, לסגור זמנית את ההוספה, להגדיר את שלבי המפגש ולהחליף לוגו לאירוע אחר.</p>' },
     { s: 'qr', t: 'QR לכל שולחן', h: '<p>בלשונית <b>QR וקישורים</b> יש כרטיס לכל קבוצה. מדפיסים ומניחים על כל שולחן את ה-QR שלו.</p><p>המשתתפים סורקים, ממלאים שם ומאיפה הם מגיעים, כותבים לפחות 7 רעיונות ושולחים את כולם ביחד.</p>' },
-    { s: null, t: 'במפגש: מסך ההקרנה', h: '<p>פותחים את ' + BOARD() + ' במחשב שמחובר למקרן ולוחצים ⛶ למסך מלא.</p><ul><li>רעיונות חדשים עפים לצד שמאל, ולכל משתתף צבע משלו</li><li>גוררים כל פתק למעגל או לתיבה המתאימים</li><li>לחיצה על פתק מגדילה אותו, ומשם אפשר לערוך, להעביר קבוצה או למחוק</li><li>מעבר בין קבוצות: הכפתורים למעלה, החצים במקלדת או המקשים 1–5</li><li>עכבר על ה-QR בפינה מגדיל אותו לסריקה</li></ul><p>בפעם הראשונה המסך יבקש את סיסמת המנהל.</p>' },
+    { s: null, t: 'במפגש: מסך ההקרנה', h: '<p>פותחים את ' + BOARD() + ' במחשב שמחובר למקרן ולוחצים ⛶ למסך מלא.</p><ul><li>רעיונות חדשים עפים לצד שמאל, ולכל משתתף צבע משלו</li><li>גוררים כל פתק למעגל או לתיבה המתאימים</li><li>לחיצה על פתק מגדילה אותו, ומשם אפשר לערוך, להעביר קבוצה או למחוק</li><li>מעבר בין קבוצות: הכפתורים למעלה, החצים במקלדת או המקשים 1–5</li><li>עכבר על ה-QR בפינה מגדיל אותו לסריקה</li><li>"שלב:" בתחתית הרעיונות החדשים – מסמנים איפה הקבוצה נמצאת, וזה מופיע בקטן ליד שם הקבוצה</li></ul><p>בפעם הראשונה המסך יבקש את סיסמת המנהל.</p>' },
     { s: 'ideas', t: 'כל הרעיונות במקום אחד', h: '<p>בלשונית <b>רעיונות</b> רואים את כל מה שנשלח, מכל הקבוצות. לחיצה על טקסט, שם או ארגון מאפשרת לתקן אותו. אפשר להעביר רעיון לקבוצה אחרת, למחוק ולשחזר.</p>' },
+    { s: 'votes', t: 'הצבעה ושלבים', h: '<p>אחרי שהפתקים מוקמו על העיגולים, לוחצים במסך ההקרנה על 🗳 – וה-QR מוביל להצבעה. כל משתתף בוחר עד 5 רעיונות, רק מאלה שעל העיגולים.</p><p>🏆 מציג את הקולות על הפתקים ואת הדירוג. כאן, בלשונית <b>הצבעה</b>, רואים את התוצאות של כל הקבוצות ואת השלב שבו כל קבוצה נמצאת.</p>' },
     { s: 'summary', t: 'סיכום בסוף המפגש', h: '<p>בלשונית <b>סיכום</b> הרעיונות מסודרים לפי קבוצה ולפי המקום שלהם על הקנבס.</p><p>אפשר להוריד ל-Word או ל-Excel, להדפיס, או להעתיק פרומפט מוכן ולהדביק אותו ב-Copilot או ב-Gemini לסיכום חכם.</p>' },
     { s: 'backup', t: 'הכול נשמר', h: '<p>כל רעיון נשמר מיד ב-Google Sheet בשם "קנבס קבוצתי". בלשונית <b>גיבוי</b> אפשר לפתוח אותו, ליצור עותק ב-Drive ולהוריד קובץ גיבוי למחשב.</p><p><b>סגירת הסבב</b> מעבירה את הכול לארכיון ומנקה את הלוח למפגש הבא.</p>' },
     { s: 'settings', t: 'זהו, אפשר להתחיל', h: '<p>הצעד הראשון: להיכנס ל<b>הגדרות</b> ולכתוב את השאלות של הקבוצות. בהצלחה במפגש!</p>' }

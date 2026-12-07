@@ -6,13 +6,14 @@
 <meta name="theme-color" content="#05403f">
 <meta name="robots" content="noindex">
 <title>הוספת רעיון</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
   body { background: #eef3f4; min-height: 100vh; }
   header { background: var(--brand-bg); color: #fff; padding: 14px 18px 20px; }
   header .logos { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
   header .logos img { height: 44px; width: auto; }
   header .logos img.haiaa { height: 36px; }
+  header .logos .custom { background: #fff; padding: 6px 10px; }
   header .kicker { font-size: 12px; letter-spacing: .14em; text-align: center; }
   header .evtitle { font-size: 22px; text-align: center; margin: 2px 0 14px; }
   header .t { font-size: 14px; color: var(--gold); font-weight: 700; }
@@ -59,8 +60,8 @@
 </header>
 <main id="main"></main>
 
-<script src="config.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="config.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script>
 (function () {
   var $ = function (s) { return document.querySelector(s); };
@@ -196,7 +197,7 @@
     if (!me.name || !me.org) who(); else form();
   }
 
-  GC.get({ g: -1 }).then(function (r) { S = GC.merge(r && r.settings); start(); })
+  GC.get({ g: -1 }).then(function (r) { S = GC.merge(r && r.settings); var im = document.querySelectorAll('header .logos img'); GC.applyLogo(r && r.logoVer, [im[0], im[1]], ['assets/logos-partners.png', 'assets/logo-haiaatech.png']); im[0].classList.toggle('custom', !!(r && r.logoVer)); start(); })
     .catch(function () { start(); });
   if (GC.LOCAL) document.body.insertAdjacentHTML('beforeend', '<div class="demo-flag">מצב הדגמה מקומי</div>');
 })();

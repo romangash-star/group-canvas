@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05403f">
+<meta name="robots" content="noindex">
+<title>הצבעה</title>
+<link rel="stylesheet" href="style.css?v=5">
+<style>
+  body { background: #eef3f4; min-height: 100vh; }
+  header { background-color: #064d63; background-image: var(--brand-bg); color: #fff; padding: 14px 18px 20px; }
+  header .logos { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  header .logos img { height: 44px; width: auto; }
+  header .logos img.haiaa { height: 36px; }
+  header .logos .custom { background: #fff; padding: 6px 10px; }
+  header .t { font-size: 14px; color: var(--gold); font-weight: 700; }
+  header h1 { margin: 0 0 10px; font-size: 28px; font-weight: 700; }
+  header .q { background: rgba(255,255,255,.09); border: 1px solid rgba(205,181,90,.55); padding: 10px 13px; font-size: 16px; line-height: 1.5; font-weight: 600; }
+  main { padding: 16px 16px 120px; max-width: 560px; margin: 0 auto; }
+  .card { background: #fff; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: 14px; }
+  .intro b { display: block; font-size: 20px; color: var(--deep); }
+  .intro span { color: var(--muted); font-size: 15px; }
+  h2.zone { font-size: 15px; color: var(--blue); margin: 18px 2px 8px; font-weight: 800; }
+  .opt { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: right; border: 2px solid transparent; border-top: 6px solid; padding: 12px 12px 12px 14px; margin-bottom: 10px; font-size: 17px; font-weight: 600; line-height: 1.4; box-shadow: 0 1px 3px rgba(0,0,0,.12); transition: transform .12s, box-shadow .12s, opacity .12s; color: #1d2a30; }
+  .opt .box { flex: none; width: 28px; height: 28px; border: 2px solid rgba(0,0,0,.35); background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; margin-top: 1px; }
+  .opt .by { display: block; font-size: 13px; font-weight: 400; color: rgba(0,0,0,.6); margin-top: 4px; }
+  .opt.on { border-color: var(--deep); box-shadow: 0 0 0 2px var(--gold), 0 4px 12px rgba(0,0,0,.18); transform: scale(1.01); }
+  .opt.on .box { background: var(--deep); border-color: var(--deep); }
+  .opt:disabled { opacity: .45; }
+  .bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; box-shadow: 0 -4px 18px rgba(0,0,0,.12); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .bar .in { max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .bar .cnt { font-weight: 800; color: var(--deep); font-size: 17px; white-space: nowrap; }
+  .bar .send { flex: 1; padding: 13px; font-size: 18px; }
+  .done { text-align: center; padding: 26px 16px; }
+  .done .big { font-size: 48px; }
+  .done h2 { margin: 6px 0; color: var(--ok); }
+  .pick a { display: block; padding: 16px; margin-bottom: 10px; background: #fff; text-decoration: none; color: var(--deep); font-weight: 700; font-size: 20px; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logos"><img class="l0" src="assets/logos-partners.png" alt=""><img class="l1 haiaa" src="assets/logo-haiaatech.png" alt=""></div>
+  <div class="t" id="hTitle">הצבעה</div><h1 id="hGroup">טוען…</h1><div class="q" id="hQ" hidden></div>
+</header>
+<main id="main"></main>
+<div class="bar" id="bar" hidden><div class="in"><span class="cnt" id="cnt"></span><button class="btn gold send" id="go">שליחת ההצבעה</button></div></div>
+
+<script src="config.js?v=5"></script>
+<script src="app.js?v=5"></script>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var main = $('#main'), bar = $('#bar');
+  var G = Number(GC.Q.get('g')) || 0;
+  var S = GC.merge(null), ideas = [], chosen = [], cmap = {};
+  var voter = localStorage.getItem('gc_voter');
+  if (!voter) { voter = 'v' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('gc_voter', voter); }
+  var MAX = 5;
+
+  function head() {
+    var g = S.groups[G - 1];
+    $('#hTitle').textContent = 'הצבעה · ' + S.title;
+    $('#hGroup').textContent = g ? g.name : 'בחרו קבוצה';
+    $('#hQ').hidden = !g; if (g) $('#hQ').textContent = g.question;
+    document.title = 'הצבעה – ' + (g ? g.name : S.title);
+  }
+
+  function load() {
+    return GC.get({ g: G, voter: voter }).then(function (r) {
+      S = GC.merge(r && r.settings); MAX = Number(S.maxVotes) || 5;
+      ideas = (r.ideas || []);
+      cmap = GC.colorMap(ideas);
+      chosen = (r.mine || []).slice();
+      GC.applyLogo(r.logoVer, [document.querySelector('.l0'), document.querySelector('.l1')], ['assets/logos-partners.png', 'assets/logo-haiaatech.png']);
+      document.querySelector('.l0').classList.toggle('custom', !!r.logoVer);
+      head();
+      return r;
+    });
+  }
+
+  function pick() {
+    bar.hidden = true;
+    main.innerHTML = '<div class="pick">' + S.groups.map(function (g, i) {
+      return '<a href="?g=' + (i + 1) + (GC.Q.has('local') ? '&local' : '') + '">' + GC.esc(g.name) + '</a>';
+    }).join('') + '</div>';
+  }
+
+  function render(r) {
+    if (S.voteClosed) {
+      bar.hidden = true;
+      main.innerHTML = '<div class="card done"><div class="big">⏸</div><h2 style="color:var(--deep)">ההצבעה סגורה כרגע</h2><p class="muted">המנחה יפתח אותה בקרוב.</p><button class="btn" onclick="location.reload()">רענון</button></div>';
+      return;
+    }
+    var list = ideas.filter(GC.votable);
+    if (!list.length) {
+      bar.hidden = true;
+      main.innerHTML = '<div class="card done"><div class="big">⏳</div><h2 style="color:var(--deep)">עוד אין רעיונות להצבעה</h2><p class="muted">ההצבעה היא על הרעיונות שהמנחה מיקם על העיגולים.</p><button class="btn primary" id="again">רענון</button></div>';
+      $('#again').onclick = function () { load().then(render); };
+      return;
+    }
+    chosen = chosen.filter(function (id) { return list.some(function (o) { return o.id === id; }); });
+    var byZone = {};
+    list.forEach(function (o) { (byZone[o.zone] = byZone[o.zone] || []).push(o); });
+    var html = '<div class="card intro"><b>בחרו עד ' + MAX + ' רעיונות שאתם הכי תומכים בהם</b><span>לוחצים על רעיון כדי לבחור אותו, ושוב כדי לבטל. אפשר לשנות את ההצבעה גם אחרי השליחה.</span></div>';
+    GC.ZONE_ORDER.forEach(function (z) {
+      if (!byZone[z]) return;
+      html += '<h2 class="zone">' + GC.esc(GC.zoneName(z, S)) + '</h2>';
+      byZone[z].forEach(function (o) {
+        var c = cmap[o.id] || GC.PALETTE[0];
+        var by = [o.name, o.org].filter(Boolean).join(' · ');
+        html += '<button class="opt" data-id="' + o.id + '" style="background:' + c.bg + ';border-top-color:' + c.edge + '"><span class="box"></span><span>' + GC.esc(o.text) + (by && S.showNames !== false ? '<span class="by">' + GC.esc(by) + '</span>' : '') + '</span></button>';
+      });
+    });
+    main.innerHTML = html;
+    bar.hidden = false;
+    paint();
+  }
+
+  function paint() {
+    var full = chosen.length >= MAX;
+    main.querySelectorAll('.opt').forEach(function (b) {
+      var on = chosen.indexOf(b.dataset.id) >= 0;
+      b.classList.toggle('on', on);
+      b.querySelector('.box').textContent = on ? '✓' : '';
+      b.disabled = full && !on;
+    });
+    $('#cnt').textContent = chosen.length + ' / ' + MAX;
+    $('#go').disabled = !chosen.length;
+  }
+
+  main.addEventListener('click', function (e) {
+    var b = e.target.closest('.opt'); if (!b || b.disabled) return;
+    var i = chosen.indexOf(b.dataset.id);
+    if (i >= 0) chosen.splice(i, 1); else if (chosen.length < MAX) chosen.push(b.dataset.id);
+    paint();
+  });
+
+  $('#go').onclick = function () {
+    var go = $('#go'); go.disabled = true; go.textContent = 'שולח…';
+    GC.post({ action: 'vote', g: G, voter: voter, ids: chosen }).then(function (r) {
+      go.textContent = 'שליחת ההצבעה';
+      if (r.ok) {
+        bar.hidden = true;
+        main.innerHTML = '<div class="card done"><div class="big">✓</div><h2>ההצבעה נקלטה!</h2><p class="muted">הצבעתם ל-' + r.count + ' רעיונות. תודה!</p><button class="btn" id="change">שינוי ההצבעה</button></div>';
+        $('#change').onclick = function () { load().then(render); };
+      } else if (r.error === 'closed') { S.voteClosed = true; render(); }
+      else { go.disabled = false; alert('השליחה נכשלה, נסו שוב (' + r.error + ')'); load().then(render); }
+    }).catch(function () { go.disabled = false; go.textContent = 'שליחת ההצבעה'; alert('אין חיבור, נסו שוב'); });
+  };
+
+  load().then(function (r) {
+    if (!G || G > S.groups.length) { G = 0; head(); return pick(); }
+    render(r);
+  }).catch(function () { main.innerHTML = '<div class="card">אין חיבור. נסו לרענן.</div>'; });
+  if (GC.LOCAL) document.body.insertAdjacentHTML('beforeend', '<div class="demo-flag">מצב הדגמה מקומי</div>');
+})();
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>קנבס קבוצתי – מסך הקרנה</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
   html, body { height: 100%; overflow: hidden; background: #e9edf2; }
   #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
@@ -99,6 +99,45 @@
   .qrgrid .one b { font-size: 24px; color: var(--navy); display: block; margin-top: 4px; }
   .qrgrid .one code { font-size: 13px; color: var(--muted); direction: ltr; display: block; }
 
+  /* שלבים – סימון קטן למנחים */
+  #tabs button { position: relative; }
+  #tabs button .st { position: absolute; bottom: 1px; right: 0; left: 0; text-align: center; font-size: 10.5px; font-weight: 700; color: #6b7c90; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; letter-spacing: -.01em; }
+  #tabs button.on .st { color: rgba(255,255,255,.8); }
+  #tabs button .st.pop { animation: stpop 1.6s ease-out; }
+  @keyframes stpop { 0% { opacity: 0; transform: translateY(5px); } 25% { opacity: 1; transform: none; color: #b08a1e; } 100% { opacity: 1; } }
+  #tabs button.hasst { padding-bottom: 10px; }
+  #tabs.compact button { padding: 0 7px; font-size: 16px; }
+  #stagebar { position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px dashed #c3cdd9; font-size: 13px; color: var(--muted); }
+  #stagebar .lb { flex: none; }
+  #stagebar #stName { flex: 1; min-width: 0; font-weight: 800; color: var(--navy); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 4px; }
+  #stagebar #stName:hover { background: #e6ecf3; }
+  #stagebar button { border: 1px solid var(--line); background: #fff; font-size: 12.5px; font-weight: 700; color: var(--navy); padding: 3px 8px; }
+  #stagebar button:hover { border-color: var(--blue); }
+  #stMenu { display: none; position: absolute; bottom: 100%; right: 6px; left: 6px; background: #fff; border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.18); z-index: 20; }
+  #stMenu.on { display: block; }
+  #stMenu div { padding: 7px 10px; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  #stMenu div:hover { background: #eef2f7; }
+  #stMenu div.cur { color: var(--navy); font-weight: 800; background: #f3f0e0; }
+  #stMenu div.clr { color: var(--muted); font-weight: 400; border-top: 1px solid var(--line); }
+
+  /* הצבעה ותוצאות */
+  #tools button.act { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .note .vc { display: none; }
+  .res #layer .note .vc { display: flex; position: absolute; top: -14px; left: -12px; min-width: 32px; height: 32px; padding: 0 6px; align-items: center; justify-content: center; background: var(--navy); color: #fff; font-size: 17px; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  .res #layer .note .vc.zero { background: #c5ced9; color: #fff; }
+  .res #layer .note.top .vc { background: var(--gold); color: var(--deep); }
+  .res #layer .note.top { outline: 3px solid var(--gold); }
+  .res #layer .note:not(.vt) { opacity: .45; }
+  #ranking h2 { margin: 0 0 4px; }
+  #ranking ol { list-style: none; padding: 0; margin: 16px 0 0; text-align: right; }
+  #ranking li { display: flex; align-items: center; gap: 14px; padding: 10px 14px; margin-bottom: 8px; border-top: 5px solid; font-size: 21px; font-weight: 700; line-height: 1.35; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  #ranking li .c { flex: none; min-width: 52px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--navy); color: #fff; font-size: 24px; font-weight: 800; line-height: 1; }
+  #ranking li .c small { font-size: 11px; font-weight: 600; margin-top: 2px; }
+  #ranking li:first-child .c { background: var(--gold); color: var(--deep); }
+  #ranking li .tx { flex: 1; }
+  #ranking li .tx small { display: block; font-size: 14px; font-weight: 400; color: rgba(0,0,0,.6); }
+  #ranking { width: min(900px, 90vw); max-height: 86vh; overflow-y: auto; }
+
   #detail .text { font-size: 30px; font-weight: 700; line-height: 1.35; padding: 22px; border-radius: 6px; border-top: 10px solid; margin: 8px 0 10px; white-space: pre-wrap; }
   #detail .meta { color: var(--muted); font-size: 16px; }
   #toast { position: fixed; bottom: 18px; right: 50%; transform: translateX(50%); background: var(--navy); color: #fff; padding: 9px 18px; border-radius: 6px; font-weight: 600; display: none; z-index: 60; }
@@ -113,6 +152,8 @@
       <div id="groupnav"><button class="arr" id="gPrev" title="הקבוצה הקודמת (חץ ימינה)">›</button><div id="tabs"></div><button class="arr" id="gNext" title="הקבוצה הבאה (חץ שמאלה)">‹</button></div>
       <div id="tools">
         <button id="bQr" title="QR גדול לכל הקבוצות">▦</button>
+        <button id="bVote" title="מצב הצבעה: QR להצבעה במקום QR לרעיונות (מקש v)">🗳</button>
+        <button id="bRes" title="תוצאות ההצבעה על הקנבס (מקש r). לחיצה כפולה: דירוג">🏆</button>
         <div id="sizer" title="גודל הפתקים על הקנבס (מקשים + ו-)"><button id="bMinus" title="פתקים קטנים יותר">−</button><div class="lbl" id="usLbl" title="חזרה לגודל רגיל"></div><button id="bPlus" title="פתקים גדולים יותר">+</button></div>
         <button id="bFull" title="מסך מלא">⛶</button>
         <button id="bAdmin" title="ניהול">⚙</button>
@@ -123,7 +164,8 @@
 
     <svg id="venn" viewBox="0 0 1600 900"></svg>
 
-    <div id="inbox"><h2>רעיונות חדשים <span id="inCount"></span></h2><div id="inboxList"></div></div>
+    <div id="inbox"><h2>רעיונות חדשים <span id="inCount"></span></h2><div id="inboxList"></div>
+      <div id="stagebar" title="השלב של הקבוצה – מופיע בקטן ליד שם הקבוצה למעלה, כדי שהמנחים בקבוצות האחרות יראו"><span class="lb">שלב:</span><span id="stName">—</span><button id="stNext">הבא ›</button><div id="stMenu"></div></div></div>
 
     <div class="panel" id="hmw"><h3 id="hmwLabel"></h3><div class="q" id="hmwQ"></div></div>
     <div class="panel box" id="box0"><h3></h3></div>
@@ -137,8 +179,8 @@
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="config.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="config.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script>
 (function () {
   var $ = function (s) { return document.querySelector(s); };
@@ -150,6 +192,9 @@
   var busy = 0;             // פעולות שממתינות לשרת
   var drag = null;
   var keyOk = GC.LOCAL;
+  var stages = {}, votes = {}, voters = {}, prevStages = null;
+  var voteMode = localStorage.getItem('gc_votemode') === '1';
+  var showRes = false;
 
   /* ---------- התאמה לגודל המסך ---------- */
   function fit() {
@@ -202,25 +247,75 @@
     });
     $('#venn').innerHTML = svg;
 
-    $('#qrmini > .q').innerHTML = GC.qrSvg(GC.joinUrl(G), 3);
-    $('#qrpop .q').innerHTML = GC.qrSvg(GC.joinUrl(G), 10);
-    $('#qrpop b').textContent = grp.name;
+    drawQr();
   }
+  function curUrl(n) { return voteMode ? GC.voteUrl(n) : GC.joinUrl(n); }
+  function drawQr() {
+    var grp = S.groups[G - 1] || S.groups[0];
+    $('#qrmini > .q').innerHTML = GC.qrSvg(curUrl(G), 3);
+    $('#qrpop .q').innerHTML = GC.qrSvg(curUrl(G), 10);
+    $('#qrpop b').textContent = (voteMode ? 'הצבעה · ' : '') + grp.name;
+    $('#qrpop span').textContent = voteMode ? 'סרקו והצביעו לרעיונות שעל העיגולים (עד ' + (Number(S.maxVotes) || 5) + ')' : 'סרקו עם מצלמת הטלפון והוסיפו רעיון';
+    $('#qrmini > .lbl').innerHTML = voteMode ? 'סרקו<br>והצביעו' : 'סרקו<br>והוסיפו<br>רעיון';
+    $('#bVote').classList.toggle('act', voteMode);
+  }
+
+  /* ---------- שלבים ---------- */
+  function stageOf(n) {
+    var s = stages[n] || stages[String(n)];
+    if (!s || s.i == null || s.i === '') return null;
+    var i = Number(s.i);
+    return { i: i, name: S.stages[i] || '' };
+  }
+  function drawStagebar() {
+    var s = stageOf(G);
+    $('#stName').textContent = s ? s.name : 'לא סומן';
+    var nx = s ? s.i + 1 : 0;
+    $('#stNext').hidden = nx >= S.stages.length;
+    $('#stNext').textContent = s ? 'הבא ›' : 'התחלנו ›';
+    $('#stNext').title = S.stages[nx] ? 'מעבר ל: ' + S.stages[nx] : '';
+  }
+  function setStage(i) {
+    $('#stMenu').classList.remove('on');
+    stages[G] = i == null ? null : { i: i, t: Date.now() };
+    if (i == null) delete stages[G];
+    drawTabs(); drawStagebar();
+    send({ action: 'stage', g: G, stage: i == null ? '' : i });
+  }
+  $('#stNext').onclick = function () { var s = stageOf(G); setStage(s ? s.i + 1 : 0); };
+  $('#stName').onclick = function () {
+    var m = $('#stMenu'), s = stageOf(G);
+    if (m.classList.toggle('on')) {
+      m.innerHTML = S.stages.map(function (n, i) { return '<div data-i="' + i + '"' + (s && s.i === i ? ' class="cur"' : '') + '>' + (i + 1) + '. ' + GC.esc(n) + '</div>'; }).join('') + '<div class="clr" data-i="">ניקוי הסימון</div>';
+    }
+  };
+  $('#stMenu').addEventListener('click', function (e) {
+    var d = e.target.closest('[data-i]'); if (!d) return;
+    setStage(d.dataset.i === '' ? null : Number(d.dataset.i));
+  });
 
   var lastCounts = {};
   function drawTabs() {
     var counts = {};
     ideas.forEach(function (o) { if (o.status !== 'deleted') counts[o.group] = (counts[o.group] || 0) + 1; });
     var tabs = $('#tabs');
-    if (tabs.children.length !== S.groups.length) {
+    var compact = S.groups.length > 6;
+    if (tabs.children.length !== S.groups.length || tabs.classList.contains('compact') !== compact) {
+      tabs.classList.toggle('compact', compact);
       tabs.innerHTML = S.groups.map(function (g, i) {
-        return '<button data-g="' + (i + 1) + '" title="' + GC.esc(g.name) + '">קבוצה ' + (i + 1) + ' <span class="n"></span></button>';
+        return '<button data-g="' + (i + 1) + '" title="' + GC.esc(g.name) + '">' + (compact ? '' : 'קבוצה ') + (i + 1) + ' <span class="n"></span><span class="st"></span></button>';
       }).join('');
     }
     Array.prototype.forEach.call(tabs.children, function (b, i) {
       var n = i + 1, c = counts[n] || 0, badge = b.querySelector('.n');
       b.classList.toggle('on', n === G);
-      b.title = S.groups[i].name;
+      var s = stageOf(n), st = b.querySelector('.st'), txt = s ? s.name : '';
+      b.title = S.groups[i].name + (s ? ' · שלב: ' + s.name : '');
+      b.classList.toggle('hasst', !!s);
+      if (st.textContent !== txt) {
+        st.textContent = txt;
+        if (prevStages && txt) { st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); }
+      }
       if (badge.textContent !== String(c)) {
         badge.textContent = c;
         if (!firstLoad && lastCounts[n] != null && c > lastCounts[n]) { badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump'); }
@@ -248,7 +343,16 @@
   /* ---------- פתקים ---------- */
   function noteHtml(o) {
     var by = [o.name, o.org].filter(Boolean).join(' · ');
-    return '<div class="t">' + GC.esc(o.text) + '</div>' + (by ? '<div class="by">' + GC.esc(by) + '</div>' : '');
+    var vc = '';
+    if (GC.votable(o)) { var n = votes[o.id] || 0; vc = '<div class="vc' + (n ? '' : ' zero') + '" title="קולות">' + n + '</div>'; }
+    return vc + '<div class="t">' + GC.esc(o.text) + '</div>' + (by ? '<div class="by">' + GC.esc(by) + '</div>' : '');
+  }
+  var topIds = {};
+  function calcTop(list) {
+    topIds = {};
+    var vals = list.filter(GC.votable).map(function (o) { return votes[o.id] || 0; }).filter(Boolean).sort(function (a, b) { return b - a; });
+    var cut = vals[Math.min(2, vals.length - 1)];
+    if (cut) list.forEach(function (o) { if (GC.votable(o) && (votes[o.id] || 0) >= cut) topIds[o.id] = 1; });
   }
   var cmap = {};
   function rot(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997; return (h % 5 - 2) * .6; }
@@ -257,6 +361,8 @@
     el.style.setProperty('--rot', rot(o.id) + 'deg');
     el.style.background = c.bg; el.style.borderTopColor = c.edge;
     el.classList.toggle('long', o.text.length > 90);
+    el.classList.toggle('vt', GC.votable(o));
+    el.classList.toggle('top', !!topIds[o.id]);
     var h = noteHtml(o);
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   }
@@ -267,6 +373,8 @@
     drawTabs();
     cmap = GC.colorMap(ideas);
     var mine = ideas.filter(function (o) { return o.group === G && o.status !== 'deleted'; });
+    calcTop(mine);
+    drawStagebar();
     var seen = {};
     // פתקים חדשים למעלה
     var inbox = mine.filter(function (o) { return o.status !== 'placed'; }).sort(function (a, b) { return b.created - a.created; });
@@ -458,16 +566,45 @@
   /* ---------- QR גדול ---------- */
   function showQr(all) {
     var list = all ? S.groups.map(function (g, i) { return i + 1; }) : [G];
-    $('#bigCard').innerHTML = '<h2>' + (all ? 'סרקו את ה-QR של הקבוצה שלכם' : 'סרקו והוסיפו רעיון – ' + GC.esc(S.groups[G - 1].name)) + '</h2>' +
+    $('#bigCard').innerHTML = '<h2>' + (all ? (voteMode ? 'הצבעה: סרקו את ה-QR של הקבוצה שלכם' : 'סרקו את ה-QR של הקבוצה שלכם') : (voteMode ? 'סרקו והצביעו – ' : 'סרקו והוסיפו רעיון – ') + GC.esc(S.groups[G - 1].name)) + '</h2>' +
       '<div class="muted">לחיצה בכל מקום לסגירה</div><div class="qrgrid' + (all ? '' : ' single') + '">' +
       list.map(function (n) {
-        return '<div class="one">' + GC.qrSvg(GC.joinUrl(n), 6) + '<b>' + GC.esc(S.groups[n - 1].name) + '</b>' + (all ? '' : '<code>' + GC.esc(GC.joinUrl(n)) + '</code>') + '</div>';
+        return '<div class="one">' + GC.qrSvg(curUrl(n), 6) + '<b>' + GC.esc(S.groups[n - 1].name) + '</b>' + (all ? '' : '<code>' + GC.esc(curUrl(n)) + '</code>') + '</div>';
       }).join('') + '</div>';
     $('#big').classList.add('on');
   }
   $('#big').onclick = function () { $('#big').classList.remove('on'); };
   $('#qrmini > .q').onclick = function () { showQr(false); };
   $('#bQr').onclick = function () { showQr(true); };
+  function toggleVote() {
+    voteMode = !voteMode; localStorage.setItem('gc_votemode', voteMode ? '1' : '0');
+    drawQr();
+    toast(voteMode ? 'מצב הצבעה: ה-QR מוביל עכשיו להצבעה' : 'ה-QR מוביל שוב לכתיבת רעיונות');
+    if (voteMode) showQr(false);
+  }
+  function toggleRes() {
+    showRes = !showRes;
+    stage.classList.toggle('res', showRes);
+    $('#bRes').classList.toggle('act', showRes);
+  }
+  $('#bVote').onclick = toggleVote;
+  $('#bRes').onclick = function (e) { if (e.detail > 1) return; toggleRes(); };
+  $('#bRes').ondblclick = function () { if (!showRes) toggleRes(); showRanking(); };
+  function showRanking() {
+    var list = ideas.filter(function (o) { return o.group === G && GC.votable(o); })
+      .sort(function (a, b) { return (votes[b.id] || 0) - (votes[a.id] || 0) || a.created - b.created; });
+    var grp = S.groups[G - 1];
+    var html = '<div id="ranking"><h2>תוצאות ההצבעה – ' + GC.esc(grp.name) + '</h2><div class="muted">' + (voters[G] || 0) + ' הצביעו · לחיצה בכל מקום לסגירה</div>';
+    if (!list.length) html += '<p class="muted" style="font-size:20px">אין עדיין פתקים על העיגולים.</p>';
+    html += '<ol>' + list.slice(0, 10).map(function (o) {
+      var c = cmap[o.id] || GC.PALETTE[0], n = votes[o.id] || 0;
+      var by = [o.name, o.org].filter(Boolean).join(' · ');
+      return '<li style="background:' + c.bg + ';border-top-color:' + c.edge + '"><span class="c">' + n + '<small>קולות</small></span><span class="tx">' + GC.esc(o.text) +
+        '<small>' + GC.esc(GC.zoneName(o.zone, S)) + (by && S.showNames !== false ? ' · ' + GC.esc(by) : '') + '</small></span></li>';
+    }).join('') + '</ol></div>';
+    $('#bigCard').innerHTML = html;
+    $('#big').classList.add('on');
+  }
   $('#bPlus').onclick = function () { setUs(us + .1); };
   $('#bMinus').onclick = function () { setUs(us - .1); };
   $('#usLbl').onclick = function () { setUs(1); };
@@ -479,6 +616,9 @@
     if (e.key === 'ArrowLeft' || e.key === 'PageDown') switchGroup(G + 1);
     if (e.key === 'ArrowRight' || e.key === 'PageUp') switchGroup(G - 1);
     if (e.key === 'q' || e.key === '/') showQr(false);
+    if (e.key === 'v' || e.key === 'ה') toggleVote();
+    if (e.key === 'r' || e.key === 'ר') toggleRes();
+    if (e.key === 't' || e.key === 'א') showRanking();
     if (e.key === '+' || e.key === '=') setUs(us + .1);
     if (e.key === '-' || e.key === '_') setUs(us - .1);
     if (e.key === 'Escape') $('#big').classList.remove('on');
@@ -496,8 +636,11 @@
       S = nS;
       if (G > S.groups.length) G = 1;
       ideas = r.ideas;
+      stages = r.stages || {}; votes = r.votes || {}; voters = r.voters || {};
+      GC.applyLogo(r.logoVer, Array.prototype.slice.call(document.querySelectorAll('#logos img')), ['assets/logos-partners-dark.png', 'assets/logo-haiaatech-dark.png']);
       if (changed || firstLoad) drawStatic();
       render();
+      prevStages = stages;
       try { localStorage.setItem('gc_board_backup', JSON.stringify({ at: Date.now(), settings: r.settings, ideas: ideas })); } catch (e) { }
     }).catch(function () { });
   }
